@@ -83,8 +83,9 @@ def test_cache_hit_and_invalidation(tmp_path: Path):
 
 
 def test_timeout_counts_as_kill(tmp_path: Path):
-    app = "def countdown(x):\n    while x > 0:\n        x = x - 1\n    return x\n"
-    test = "from logic import countdown\n\ndef test_countdown():\n    assert countdown(1) == 0\n"
+    # ROR 把 `x > -1` 变成 `x >= -1`：递减到 -1 后条件恒真，必然死循环 → 只能靠超时终止。
+    app = "def countdown(x):\n    while x > -1:\n        x = x - 1\n    return x\n"
+    test = "from logic import countdown\n\ndef test_countdown():\n    assert countdown(1) == -1\n"
     cfg = default_config(mutation={"operators": ["ROR"], "timeout_ms": 600, "jobs": 1})
     root = write_project(tmp_path / "p", {"logic.py": app, "tests/test_logic.py": test}, cfg)
     report = run_mutation(root, load_config(root), None)
@@ -92,7 +93,7 @@ def test_timeout_counts_as_kill(tmp_path: Path):
     assert report["timeout_kills"] == 1
     from doneproof.mutation.operators import generate_mutants
     mutants, _ = generate_mutants("logic.py", app, ["ROR"])
-    assert "while x >= 0:" in mutants[0].source
+    assert "while x >= -1:" in mutants[0].source
 
 
 def test_exclude_files_and_exclude_dirs(tmp_path: Path):
