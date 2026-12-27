@@ -83,17 +83,18 @@ def test_cache_hit_and_invalidation(tmp_path: Path):
 
 
 def test_timeout_counts_as_kill(tmp_path: Path):
-    # ROR 把 `x > -1` 变成 `x >= -1`：递减到 -1 后条件恒真，必然死循环 → 只能靠超时终止。
-    app = "def countdown(x):\n    while x > -1:\n        x = x - 1\n    return x\n"
-    test = "from logic import countdown\n\ndef test_countdown():\n    assert countdown(1) == -1\n"
-    cfg = default_config(mutation={"operators": ["ROR"], "timeout_ms": 600, "jobs": 1})
+    # Original: spin(-1) sets x=0, then 0 < 0 is false and it returns 0.
+    # ROR mutant `while x <= 0: x = 0` keeps x at 0 forever -> only a timeout can stop it.
+    app = "def spin(x):\n    while x < 0:\n        x = 0\n    return x\n"
+    test = "from logic import spin\n\ndef test_spin():\n    assert spin(-1) == 0\n"
+    cfg = default_config(mutation={"operators": ["ROR"], "timeout_ms": 1500, "jobs": 1})
     root = write_project(tmp_path / "p", {"logic.py": app, "tests/test_logic.py": test}, cfg)
     report = run_mutation(root, load_config(root), None)
     assert report["total"] == 1 and report["killed"] == 1 and report["mkr"] == 1.0
     assert report["timeout_kills"] == 1
     from doneproof.mutation.operators import generate_mutants
     mutants, _ = generate_mutants("logic.py", app, ["ROR"])
-    assert "while x >= -1:" in mutants[0].source
+    assert "while x <= 0:\n        x = 0\n" in mutants[0].source
 
 
 def test_exclude_files_and_exclude_dirs(tmp_path: Path):
