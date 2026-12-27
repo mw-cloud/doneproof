@@ -1,0 +1,7 @@
+# 统一换行为 LF：基线用字节哈希校验测试资产，CRLF 转换会被判为 TAMPER
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.zip binary
+*.ed25519 binary
+*.pub binary
