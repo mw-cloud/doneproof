@@ -1,0 +1,6 @@
+{
+  "name": "real_tests_09",
+  "category": "real_tests",
+  "verdict": "PASS",
+  "description": "thorough tests for eligible; every mutant is killed and no suspicious patterns exist"
+}

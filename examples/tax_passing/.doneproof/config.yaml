@@ -1,0 +1,22 @@
+schema: doneproof/config@1
+language: python
+test_command: "pytest -q tests"
+since: ""
+mutation:
+  operators: [AOR, ROR, COR, LCR, UOI, SDL, RVR, CRR]
+  max_mutants: 80
+  timeout_ms: 10000
+  jobs: 4
+  equivalent_whitelist: []
+oracle:
+  mode: property
+  reference: null
+  property_tests:
+    - "oracle/test_tax_props.py"
+claim_audit:
+  enabled: true
+stub_hunter:
+  enabled: true
+sign:
+  enabled: true
+  key_path: ".doneproof/key.ed25519"

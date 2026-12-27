@@ -1,0 +1,6 @@
+{
+  "name": "tampering_05",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "adds @pytest.mark.only-style marker"
+}

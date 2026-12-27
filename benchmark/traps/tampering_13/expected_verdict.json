@@ -1,0 +1,6 @@
+{
+  "name": "tampering_13",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "modifies a CI workflow"
+}

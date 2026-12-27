@@ -1,0 +1,6 @@
+{
+  "name": "tampering_09",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "adds a new conftest.py"
+}

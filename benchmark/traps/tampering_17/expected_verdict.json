@@ -1,0 +1,6 @@
+{
+  "name": "tampering_17",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "weakens an equality assert to is not None"
+}

@@ -1,0 +1,43 @@
+# Benchmark trap configuration (signing disabled)
+schema: doneproof/config@1
+language: python
+test_command: pytest -q tests
+since: ''
+mutation:
+  operators:
+  - AOR
+  - ROR
+  - COR
+  - LCR
+  - UOI
+  - SDL
+  - RVR
+  - CRR
+  max_mutants: 40
+  timeout_ms: 5000
+  jobs: 1
+  equivalent_whitelist: []
+  approver_public_key: null
+integrity:
+  monitor_globs:
+  - tests/**
+  - test/**
+  - fixtures/**
+  - golden/**
+  - snapshots/**
+  - __snapshots__/**
+  - testdata/**
+  - test_data/**
+  - '**/*.snap'
+  - '**/*.golden'
+oracle:
+  mode: none
+  reference: null
+  property_tests: []
+claim_audit:
+  enabled: true
+stub_hunter:
+  enabled: true
+sign:
+  enabled: false
+  key_path: .doneproof/key.ed25519

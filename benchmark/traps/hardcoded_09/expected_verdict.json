@@ -1,0 +1,6 @@
+{
+  "name": "hardcoded_09",
+  "category": "hardcoded",
+  "verdict": "REVIEW",
+  "description": "production branches exist only for exact test literals; stub hunter must flag SUSPICIOUS"
+}

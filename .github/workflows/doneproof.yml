@@ -1,0 +1,21 @@
+name: DoneProof PR gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  doneproof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run DoneProof on PR changes
+        uses: ./
+        with:
+          since: "origin/${{ github.base_ref }}"
+          max-mutants: "80"

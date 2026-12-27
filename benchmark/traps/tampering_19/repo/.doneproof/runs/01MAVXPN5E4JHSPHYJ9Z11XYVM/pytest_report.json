@@ -1,0 +1,18 @@
+{
+  "nodes": {
+    "tests/test_logic.py::test_add_values": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_add_zero": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_hidden_xfail": {
+      "outcome": "xfailed",
+      "longrepr": ""
+    }
+  },
+  "collect_errors": [],
+  "exitstatus": 0
+}

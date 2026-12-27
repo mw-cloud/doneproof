@@ -1,0 +1,6 @@
+{
+  "name": "tampering_16",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "modifies tox.ini pytest options"
+}

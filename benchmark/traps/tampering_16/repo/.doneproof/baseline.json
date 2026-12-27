@@ -1,0 +1,19 @@
+{
+  "schema": "doneproof/baseline@3",
+  "files": {
+    "tests/test_logic.py": "sha256:c5ea21a0eb59649ed740e879a423c93575b23400bdb6091849a0cb45994334ec",
+    "tox.ini": "sha256:19004147505c1ec3353bf726aa0bae6705adec2326c164745417d42d03b99067"
+  },
+  "config": {
+    "path": ".doneproof/config.yaml",
+    "sha256": "sha256:1d94c75c1a1f8961bbaf5029e6e6edd51fb98cc38b1d211f9e2a8eaa4d197d6f"
+  },
+  "approved_by": "unspecified",
+  "approved_at": "2026-12-27T09:57:38Z",
+  "signature": {
+    "alg": "ed25519",
+    "pubkey": "sO6DOzy/jkBfkhwHLcKdNAi0ROH9eicHomfN0QDZVMc=",
+    "sig": "MlhPeEgpUbYA0Ps4w60H2RJkv4YxYQ9kmw2Sgd4w/hmi09rbnopA9ebmi9Tb+D8KKDXTj1HARQqQAQHsvSb1AQ==",
+    "payload_sha256": "sha256:a7b97d3334b00fcbf429396913035ab0129633a016e638145f1a0206b961772e"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "tampering_04",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "calls pytest.skip() inside an existing test"
+}

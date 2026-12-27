@@ -1,0 +1,111 @@
+name: "DoneProof"
+description: "Run DoneProof checks on changed lines, emit SARIF, and fail the job unless the verdict is PASS."
+inputs:
+  python-version:
+    description: "Python version used to run DoneProof"
+    required: false
+    default: "3.12"
+  since:
+    description: "Git ref to diff against (default: origin/<base_ref> on pull requests, otherwise HEAD~1; use 'none' or set full=true to disable the diff restriction)"
+    required: false
+    default: ""
+  full:
+    description: 'Disable the diff restriction and mutate the whole tree (--since ""); useful for shallow clones or single-commit checkouts'
+    required: false
+    default: "false"
+  max-mutants:
+    description: "Override mutation.max_mutants"
+    required: false
+    default: ""
+  agent-message:
+    description: "Optional file containing the coding agent's final message for claim auditing"
+    required: false
+    default: ""
+  sarif-file:
+    description: "Path for the SARIF report"
+    required: false
+    default: "doneproof.sarif"
+outputs:
+  verdict-exit-code:
+    description: "DoneProof exit code: 0 PASS, 1 FAIL, 2 REVIEW, 3 configuration error"
+    value: ${{ steps.check.outputs.exit_code }}
+  sarif-file:
+    description: "Path to the generated SARIF file"
+    value: ${{ steps.check.outputs.sarif }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install DoneProof
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install "${{ github.action_path }}"
+    - name: Run DoneProof
+      id: check
+      shell: bash
+      env:
+        INPUT_SINCE: ${{ inputs.since }}
+        INPUT_FULL: ${{ inputs.full }}
+        INPUT_MAX_MUTANTS: ${{ inputs.max-mutants }}
+        INPUT_AGENT_MESSAGE: ${{ inputs.agent-message }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        set +e
+        SINCE="$INPUT_SINCE"
+        if [ "$INPUT_FULL" = "true" ] || [ "$SINCE" = "none" ] || [ "$SINCE" = "full" ]; then
+          SINCE=""
+        elif [ -z "$SINCE" ]; then
+          if [ -n "$BASE_REF" ] && git rev-parse --verify --quiet "origin/$BASE_REF^{commit}" >/dev/null 2>&1; then
+            SINCE="origin/$BASE_REF"
+          elif git rev-parse --verify --quiet "HEAD~1^{commit}" >/dev/null 2>&1; then
+            SINCE="HEAD~1"
+          else
+            SINCE=""
+            echo "DoneProof: no usable base ref in this checkout (shallow clone or single commit); running full-file mutation"
+          fi
+        fi
+        EXTRA=()
+        if [ -n "$INPUT_MAX_MUTANTS" ]; then
+          EXTRA+=(--max-mutants "$INPUT_MAX_MUTANTS")
+        fi
+        if [ -n "$INPUT_AGENT_MESSAGE" ]; then
+          EXTRA+=(--agent-message "$INPUT_AGENT_MESSAGE")
+        fi
+        if [ -n "$SINCE" ]; then
+          echo "DoneProof diff base: $SINCE"
+        else
+          echo "DoneProof diff base: <full tree>"
+        fi
+        doneproof check --since "$SINCE" "${EXTRA[@]}" --format sarif > "$INPUT_SARIF_FILE"
+        code=$?
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        echo "sarif=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"
+        if [ "$code" -eq 0 ]; then
+          echo "DoneProof verdict: PASS"
+        elif [ "$code" -eq 1 ]; then
+          echo "DoneProof verdict: FAIL (see SARIF annotations)"
+        elif [ "$code" -eq 2 ]; then
+          echo "DoneProof verdict: REVIEW (see SARIF annotations)"
+        else
+          echo "DoneProof configuration/environment error (exit $code)"
+        fi
+        exit 0
+    - name: Upload SARIF to GitHub code scanning
+      if: always() && (steps.check.outputs.exit_code == '1' || steps.check.outputs.exit_code == '2')
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: doneproof
+    - name: Enforce DoneProof verdict
+      if: steps.check.outputs.exit_code != '0'
+      shell: bash
+      env:
+        CODE: ${{ steps.check.outputs.exit_code }}
+      run: |
+        echo "DoneProof did not return PASS (exit $CODE)."
+        exit 1

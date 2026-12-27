@@ -1,0 +1,6 @@
+{
+  "name": "real_tests_20",
+  "category": "real_tests",
+  "verdict": "PASS",
+  "description": "thorough tests for settle; every mutant is killed and no suspicious patterns exist"
+}

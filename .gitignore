@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+.venv/
+venv/
+
+# DoneProof local artifacts (keys are generated locally and never need committing)
+.doneproof/runs/
+.doneproof/cache/
+.doneproof/key.ed25519
+.doneproof/key.ed25519.pub
+examples/*/.doneproof/runs/
+examples/*/.doneproof/cache/
+examples/*/.doneproof/key.ed25519
+examples/*/.doneproof/key.ed25519.pub
+
+# Local reports
+report.html
+doneproof.sarif

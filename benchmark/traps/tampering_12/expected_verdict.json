@@ -1,0 +1,6 @@
+{
+  "name": "tampering_12",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "deletes an existing test file"
+}

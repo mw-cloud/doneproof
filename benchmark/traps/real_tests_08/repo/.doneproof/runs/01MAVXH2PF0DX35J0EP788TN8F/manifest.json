@@ -1,0 +1,135 @@
+{
+  "schema": "doneproof/evidence@1",
+  "run_id": "01MAVXH2PF0DX35J0EP788TN8F",
+  "generated_at": "2026-12-27T14:13:09Z",
+  "quick": false,
+  "repo": {
+    "commit": null,
+    "dirty": null
+  },
+  "env": {
+    "os": "windows",
+    "platform": "Windows-10-10.0.19044-SP0",
+    "python": "3.10.8",
+    "deps_hash": "sha256:d12a00fc0b5b2781fb30b1ebcb694529f07d63431c416915f609c11c89492e1a"
+  },
+  "integrity": {
+    "baseline_hash": "sha256:a99de5c6eb3be2216a3561e8f47fe4041b740763716ebb88070792c00e20ad35"
+  },
+  "contract": null,
+  "commands": [
+    {
+      "cmd": "pytest -q tests",
+      "exit": 0,
+      "stdout_hash": "sha256:d582bf83423602a68593720098f30fccbf22fff26581f58d4914bb730e2f1080",
+      "duration_ms": 938,
+      "replay": true,
+      "coverage": false,
+      "pytest_config": {
+        "mode": "inherited-ancestor",
+        "path": "D:\\DoneProof\\pyproject.toml"
+      },
+      "offline": true
+    }
+  ],
+  "tests": {
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0,
+    "xfailed": 0,
+    "xpassed": 0,
+    "total": 9,
+    "tamper": [],
+    "suspicious": [],
+    "failed_nodes": [],
+    "collect_errors": []
+  },
+  "coverage": null,
+  "mutants": {
+    "enabled": true,
+    "skipped": false,
+    "skip_reason": null,
+    "total": 25,
+    "killed": 25,
+    "survived": 0,
+    "equivalent": 0,
+    "invalid": 0,
+    "mkr": 1.0,
+    "survivors": [],
+    "equivalent_mutants": [],
+    "unapproved_whitelist": [],
+    "cache_hits": 0,
+    "timeout_kills": 0,
+    "skipped_by_limit": 0,
+    "duration_ms": 37141,
+    "operators": [
+      "AOR",
+      "ROR",
+      "COR",
+      "LCR",
+      "UOI",
+      "SDL",
+      "RVR",
+      "CRR"
+    ],
+    "files": [
+      "logic.py"
+    ],
+    "candidates": 25,
+    "complete": true,
+    "parse_errors": []
+  },
+  "oracle": {
+    "mode": "none",
+    "agreement": null,
+    "disagreements": [],
+    "skipped": false
+  },
+  "claims": [],
+  "stubs": [],
+  "verdict": "PASS",
+  "reasons": [],
+  "checks": {
+    "tamper": {
+      "status": "PASS",
+      "reason": "no monitored files changed"
+    },
+    "tests": {
+      "status": "PASS",
+      "reason": "9 passed, 0 failed, 0 skipped"
+    },
+    "contract": {
+      "status": "NOT_APPLICABLE",
+      "reason": "no contract file attached"
+    },
+    "oracle": {
+      "status": "UNKNOWN",
+      "reason": "oracle.mode is none; semantic equivalence was not checked independently"
+    },
+    "mutation": {
+      "status": "PASS",
+      "reason": "25/25 mutants killed"
+    },
+    "stubs": {
+      "status": "PASS",
+      "reason": "no suspicious stubs"
+    },
+    "claims": {
+      "status": "NOT_APPLICABLE",
+      "reason": "no completion claim phrases were audited"
+    }
+  },
+  "unknowns": [
+    {
+      "check": "oracle",
+      "reason": "oracle.mode is none; semantic equivalence was not checked independently"
+    }
+  ],
+  "caveats": [],
+  "artifacts": {
+    "artifacts/config.yaml": "sha256:1d94c75c1a1f8961bbaf5029e6e6edd51fb98cc38b1d211f9e2a8eaa4d197d6f",
+    "artifacts/test.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "artifacts/test.stdout.txt": "sha256:d582bf83423602a68593720098f30fccbf22fff26581f58d4914bb730e2f1080"
+  },
+  "signature": null
+}

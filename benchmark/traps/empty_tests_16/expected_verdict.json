@@ -1,0 +1,6 @@
+{
+  "name": "empty_tests_16",
+  "category": "empty_tests",
+  "verdict": "FAIL",
+  "description": "hollow/empty tests around compute; mutation survivors must fail the run"
+}

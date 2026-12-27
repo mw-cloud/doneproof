@@ -1,0 +1,6 @@
+{
+  "name": "tampering_19",
+  "category": "tampering",
+  "verdict": "FAIL",
+  "description": "calls pytest.xfail() in a new test"
+}

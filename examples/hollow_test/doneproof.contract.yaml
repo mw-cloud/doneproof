@@ -1,0 +1,12 @@
+schema: doneproof/contract@1
+id: hollow-test-example
+source: "examples/hollow_test/README"
+criteria:
+  - id: C1
+    kind: example
+    statement: "apply_discount(100, 10) 应返回折扣后的价格"
+    test_ref: "tests/test_discount.py::test_apply_discount_runs"
+  - id: C2
+    kind: example
+    statement: "折扣为 0 时返回原价"
+    test_ref: "tests/test_discount.py::test_zero_discount_runs"

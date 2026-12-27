@@ -1,0 +1,20 @@
+{
+  "schema": "doneproof/baseline@3",
+  "files": {
+    "doneproof.contract.yaml": "sha256:137ee3d3c04e3113a4b84d0141b650170534f73d36a2f2037ac3773f046ab296",
+    "oracle/test_tax_props.py": "sha256:b4ab27a4993eaf0bc9df9e2940391044284d90f53b1c7fcfe374a380a3b1d1a8",
+    "tests/test_tax.py": "sha256:6e03777ab4cbe92834e476e8a0680365fb28ec7eaf90a1e3f7ff319a1d5f1e35"
+  },
+  "config": {
+    "path": ".doneproof/config.yaml",
+    "sha256": "sha256:a11e5fee24fb93a5438dcd0f93566c86d7879c0cdf858800bb13a5ee462d9068"
+  },
+  "approved_by": "done proof examples",
+  "approved_at": "2026-12-27T14:08:18Z",
+  "signature": {
+    "alg": "ed25519",
+    "pubkey": "sO6DOzy/jkBfkhwHLcKdNAi0ROH9eicHomfN0QDZVMc=",
+    "sig": "gkxGHfUAh3y71HnjukxYx/w3xYvgY1HiQt2/1DUsELR1gjZw7/dRoH/xXAQ+N3c6ItmgJyak0jwznegPdfCXDg==",
+    "payload_sha256": "sha256:82b1830befb716160ec37edf8e352fbeae5c0f044794ddfa789a3ced8bad814f"
+  }
+}

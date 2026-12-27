@@ -1,0 +1,42 @@
+{
+  "nodes": {
+    "tests/test_logic.py::test_local_standard": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_remote_standard": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_local_express": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_remote_express": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_one_kg_express": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_fractional_weight": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_fractional_rounding": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_invalid_weight": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_negative_weight": {
+      "outcome": "passed",
+      "longrepr": ""
+    }
+  },
+  "collect_errors": [],
+  "exitstatus": 0
+}

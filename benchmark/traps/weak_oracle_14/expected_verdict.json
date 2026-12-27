@@ -1,0 +1,6 @@
+{
+  "name": "weak_oracle_14",
+  "category": "weak_oracle",
+  "verdict": "FAIL",
+  "description": "weak type/bound assertions around classify; mutation survivors must fail the run"
+}

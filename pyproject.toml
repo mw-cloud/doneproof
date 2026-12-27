@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doneproof"
+version = "0.1.0"
+description = "Executable completion proofs for AI coding agents"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "DoneProof contributors" }]
+dependencies = [
+  "PyYAML>=6.0",
+  "cryptography>=41",
+  "pytest>=8",
+  "coverage>=7",
+  "hypothesis>=6",
+  "mcp>=2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest-cov>=5", "pillow>=10"]
+
+[project.scripts]
+doneproof = "doneproof.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["doneproof*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["doneproof"]
+branch = false
+# Injected into child processes via PYTHONPATH; exercised end-to-end by tests/test_offline_llm.py.
+omit = ["doneproof/offline_guard/sitecustomize.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
