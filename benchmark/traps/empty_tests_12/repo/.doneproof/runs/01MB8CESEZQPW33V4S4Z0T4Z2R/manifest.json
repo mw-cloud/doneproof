@@ -1,0 +1,341 @@
+{
+  "schema": "doneproof/evidence@1",
+  "run_id": "01MB8CESEZQPW33V4S4Z0T4Z2R",
+  "generated_at": "2027-01-01T10:24:42Z",
+  "quick": false,
+  "language": "python",
+  "repo": {
+    "commit": "8d1751f3c8e7bfb403e8ae97f2f933bc8bbb81be",
+    "dirty": true
+  },
+  "env": {
+    "os": "windows",
+    "platform": "Windows-10-10.0.19044-SP0",
+    "python": "3.10.8",
+    "deps_hash": "sha256:d12a00fc0b5b2781fb30b1ebcb694529f07d63431c416915f609c11c89492e1a"
+  },
+  "integrity": {
+    "baseline_hash": "sha256:b4c71c1b056f1963cd69a2e089679c10af076da0b3f352afa028ed2fc7d03d6e"
+  },
+  "contract": null,
+  "commands": [
+    {
+      "cmd": "pytest -q tests",
+      "exit": 0,
+      "stdout_hash": "sha256:2e24d733a967b6d05773392a24236f9327ccfdda71a8ea1cba7d6be3eb466cda",
+      "duration_ms": 1140,
+      "replay": true,
+      "coverage": false,
+      "pytest_config": {
+        "mode": "inherited-ancestor",
+        "path": "D:\\DoneProof\\pyproject.toml"
+      },
+      "offline": true
+    }
+  ],
+  "tests": {
+    "mode": "per-test",
+    "counts_known": true,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "xfailed": 0,
+    "xpassed": 0,
+    "total": 2,
+    "tamper": [],
+    "suspicious": [],
+    "failed_nodes": [],
+    "collect_errors": []
+  },
+  "coverage": null,
+  "mutants": {
+    "enabled": true,
+    "skipped": false,
+    "skip_reason": null,
+    "total": 23,
+    "killed": 3,
+    "survived": 20,
+    "equivalent": 0,
+    "invalid": 0,
+    "mkr": 0.1304,
+    "survivors": [
+      {
+        "file": "logic.py",
+        "line": 2,
+        "col": 11,
+        "op": "AOR",
+        "original": "price * rate",
+        "replacement": "price / rate",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,4 +1,4 @@\n def score(price, rate, bonus):\n-    base = price * rate / 100\n+    base = price / rate / 100\n     if bonus > 0 and price >= 100:\n         base = base + bonus - 1",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 2,
+        "col": 11,
+        "op": "AOR",
+        "original": "price * rate / 100",
+        "replacement": "price * rate * 100",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,4 +1,4 @@\n def score(price, rate, bonus):\n-    base = price * rate / 100\n+    base = price * rate * 100\n     if bonus > 0 and price >= 100:\n         base = base + bonus - 1",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 2,
+        "col": 11,
+        "op": "UOI",
+        "original": "price * rate",
+        "replacement": "-(price * rate)",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,4 +1,4 @@\n def score(price, rate, bonus):\n-    base = price * rate / 100\n+    base = -(price * rate) / 100\n     if bonus > 0 and price >= 100:\n         base = base + bonus - 1",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 2,
+        "col": 11,
+        "op": "UOI",
+        "original": "price * rate / 100",
+        "replacement": "-(price * rate / 100)",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,4 +1,4 @@\n def score(price, rate, bonus):\n-    base = price * rate / 100\n+    base = -(price * rate / 100)\n     if bonus > 0 and price >= 100:\n         base = base + bonus - 1",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 3,
+        "col": 7,
+        "op": "ROR",
+        "original": "bonus > 0",
+        "replacement": "bonus >= 0",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,5 +1,5 @@\n def score(price, rate, bonus):\n     base = price * rate / 100\n-    if bonus > 0 and price >= 100:\n+    if bonus >= 0 and price >= 100:\n         base = base + bonus - 1\n     else:",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 3,
+        "col": 7,
+        "op": "COR",
+        "original": "bonus > 0 and price >= 100",
+        "replacement": "bonus > 0 or price >= 100",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,5 +1,5 @@\n def score(price, rate, bonus):\n     base = price * rate / 100\n-    if bonus > 0 and price >= 100:\n+    if bonus > 0 or price >= 100:\n         base = base + bonus - 1\n     else:",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 3,
+        "col": 15,
+        "op": "CRR",
+        "original": "0",
+        "replacement": "1",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,5 +1,5 @@\n def score(price, rate, bonus):\n     base = price * rate / 100\n-    if bonus > 0 and price >= 100:\n+    if bonus > 1 and price >= 100:\n         base = base + bonus - 1\n     else:",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 3,
+        "col": 21,
+        "op": "ROR",
+        "original": "price >= 100",
+        "replacement": "price > 100",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,5 +1,5 @@\n def score(price, rate, bonus):\n     base = price * rate / 100\n-    if bonus > 0 and price >= 100:\n+    if bonus > 0 and price > 100:\n         base = base + bonus - 1\n     else:",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 3,
+        "col": 30,
+        "op": "CRR",
+        "original": "100",
+        "replacement": "0",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -1,5 +1,5 @@\n def score(price, rate, bonus):\n     base = price * rate / 100\n-    if bonus > 0 and price >= 100:\n+    if bonus > 0 and price >= 0:\n         base = base + bonus - 1\n     else:",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 4,
+        "col": 8,
+        "op": "SDL",
+        "original": "base = base + bonus - 1",
+        "replacement": "<deleted>",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -2,5 +2,5 @@\n     base = price * rate / 100\n     if bonus > 0 and price >= 100:\n-        base = base + bonus - 1\n+        pass\n     else:\n         base = base - 2",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 4,
+        "col": 15,
+        "op": "AOR",
+        "original": "base + bonus",
+        "replacement": "base - bonus",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -2,5 +2,5 @@\n     base = price * rate / 100\n     if bonus > 0 and price >= 100:\n-        base = base + bonus - 1\n+        base = base - bonus - 1\n     else:\n         base = base - 2",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 4,
+        "col": 15,
+        "op": "AOR",
+        "original": "base + bonus - 1",
+        "replacement": "base + bonus + 1",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -2,5 +2,5 @@\n     base = price * rate / 100\n     if bonus > 0 and price >= 100:\n-        base = base + bonus - 1\n+        base = base + bonus + 1\n     else:\n         base = base - 2",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 4,
+        "col": 15,
+        "op": "UOI",
+        "original": "base + bonus",
+        "replacement": "-(base + bonus)",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -2,5 +2,5 @@\n     base = price * rate / 100\n     if bonus > 0 and price >= 100:\n-        base = base + bonus - 1\n+        base = -(base + bonus) - 1\n     else:\n         base = base - 2",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 4,
+        "col": 15,
+        "op": "UOI",
+        "original": "base + bonus - 1",
+        "replacement": "-(base + bonus - 1)",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -2,5 +2,5 @@\n     base = price * rate / 100\n     if bonus > 0 and price >= 100:\n-        base = base + bonus - 1\n+        base = -(base + bonus - 1)\n     else:\n         base = base - 2",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 4,
+        "col": 30,
+        "op": "CRR",
+        "original": "1",
+        "replacement": "0",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -2,5 +2,5 @@\n     base = price * rate / 100\n     if bonus > 0 and price >= 100:\n-        base = base + bonus - 1\n+        base = base + bonus - 0\n     else:\n         base = base - 2",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 6,
+        "col": 8,
+        "op": "SDL",
+        "original": "base = base - 2",
+        "replacement": "<deleted>",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -3,5 +3,3 @@\n     if bonus > 0 and price >= 100:\n         base = base + bonus - 1\n-    else:\n-        base = base - 2\n     return round(base, 2)",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 6,
+        "col": 15,
+        "op": "AOR",
+        "original": "base - 2",
+        "replacement": "base + 2",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -4,4 +4,4 @@\n         base = base + bonus - 1\n     else:\n-        base = base - 2\n+        base = base + 2\n     return round(base, 2)",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 6,
+        "col": 15,
+        "op": "UOI",
+        "original": "base - 2",
+        "replacement": "-(base - 2)",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -4,4 +4,4 @@\n         base = base + bonus - 1\n     else:\n-        base = base - 2\n+        base = -(base - 2)\n     return round(base, 2)",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 6,
+        "col": 22,
+        "op": "CRR",
+        "original": "2",
+        "replacement": "0",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -4,4 +4,4 @@\n         base = base + bonus - 1\n     else:\n-        base = base - 2\n+        base = base - 0\n     return round(base, 2)",
+        "status": "survived"
+      },
+      {
+        "file": "logic.py",
+        "line": 7,
+        "col": 23,
+        "op": "CRR",
+        "original": "2",
+        "replacement": "0",
+        "diff": "--- a/logic.py\n+++ b/logic.py\n@@ -5,3 +5,3 @@\n     else:\n         base = base - 2\n-    return round(base, 2)\n+    return round(base, 0)",
+        "status": "survived"
+      }
+    ],
+    "equivalent_mutants": [],
+    "unapproved_whitelist": [],
+    "cache_hits": 0,
+    "timeout_kills": 0,
+    "skipped_by_limit": 0,
+    "duration_ms": 22812,
+    "operators": [
+      "AOR",
+      "ROR",
+      "COR",
+      "LCR",
+      "UOI",
+      "SDL",
+      "RVR",
+      "CRR"
+    ],
+    "files": [
+      "logic.py"
+    ],
+    "candidates": 23,
+    "complete": true,
+    "parse_errors": []
+  },
+  "oracle": {
+    "mode": "none",
+    "agreement": null,
+    "disagreements": [],
+    "skipped": false
+  },
+  "claims": [],
+  "stubs": [],
+  "verdict": "FAIL",
+  "reasons": [
+    "20 mutant(s) survived; MKR=0.1304; logic.py:2 (AOR), logic.py:2 (AOR), logic.py:2 (UOI), logic.py:2 (UOI), logic.py:3 (ROR)"
+  ],
+  "checks": {
+    "tamper": {
+      "status": "PASS",
+      "reason": "no monitored files changed"
+    },
+    "tests": {
+      "status": "PASS",
+      "reason": "2 passed, 0 failed, 0 skipped"
+    },
+    "contract": {
+      "status": "NOT_APPLICABLE",
+      "reason": "no contract file attached"
+    },
+    "oracle": {
+      "status": "UNKNOWN",
+      "reason": "oracle.mode is none; semantic equivalence was not checked independently"
+    },
+    "mutation": {
+      "status": "FAIL",
+      "reason": "20 surviving mutant(s); MKR=0.1304"
+    },
+    "stubs": {
+      "status": "PASS",
+      "reason": "no suspicious stubs"
+    },
+    "claims": {
+      "status": "NOT_APPLICABLE",
+      "reason": "no completion claim phrases were audited"
+    }
+  },
+  "unknowns": [
+    {
+      "check": "oracle",
+      "reason": "oracle.mode is none; semantic equivalence was not checked independently"
+    }
+  ],
+  "caveats": [],
+  "artifacts": {
+    "artifacts/config.yaml": "sha256:1d94c75c1a1f8961bbaf5029e6e6edd51fb98cc38b1d211f9e2a8eaa4d197d6f",
+    "artifacts/test.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "artifacts/test.stdout.txt": "sha256:2e24d733a967b6d05773392a24236f9327ccfdda71a8ea1cba7d6be3eb466cda"
+  },
+  "signature": null
+}

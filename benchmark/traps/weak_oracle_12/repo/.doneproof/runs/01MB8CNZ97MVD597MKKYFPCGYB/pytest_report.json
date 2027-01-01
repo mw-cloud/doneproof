@@ -1,0 +1,14 @@
+{
+  "nodes": {
+    "tests/test_logic.py::test_score_returns_number": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_score_not_below_floor": {
+      "outcome": "passed",
+      "longrepr": ""
+    }
+  },
+  "collect_errors": [],
+  "exitstatus": 0
+}

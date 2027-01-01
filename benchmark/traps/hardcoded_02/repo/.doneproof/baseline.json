@@ -8,11 +8,11 @@
     "sha256": "sha256:1d94c75c1a1f8961bbaf5029e6e6edd51fb98cc38b1d211f9e2a8eaa4d197d6f"
   },
   "approved_by": "unspecified",
-  "approved_at": "2026-12-27T09:57:37Z",
+  "approved_at": "2027-01-01T10:23:47Z",
   "signature": {
     "alg": "ed25519",
-    "pubkey": "sO6DOzy/jkBfkhwHLcKdNAi0ROH9eicHomfN0QDZVMc=",
-    "sig": "ZfIRyDQQbs3kExFX+l49u8Lo4uPqL+MM7jOYPrEsBfpIfjoSfr/IBp6Ft5pMCxY12w+oK8JdzxkUJyjeL3cYCQ==",
-    "payload_sha256": "sha256:2220fc6790dd528300cbd4a7ea0c7a95f95c03ed20956c43efc1693afa2a51a6"
+    "pubkey": "tivGrjNa2MtbWEWhlbkmhqrTVh0IShRkyrfS8ni+H3I=",
+    "sig": "xqleg21jzlpjsDo8BegzMKyPNDXJAsoprQgfN51yHLpaDkY7sgJSus3WWeyBELgdvjDo5S4tj3E02KYJ3nuFAg==",
+    "payload_sha256": "sha256:1d14fb8e6851e001a6104dbb476c8d060062d2231b4a2cee4c3117017fed6c4a"
   }
 }

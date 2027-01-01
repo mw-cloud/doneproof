@@ -1,0 +1,14 @@
+{
+  "nodes": {
+    "tests/test_logic.py::test_compute_returns_int": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_compute_not_huge": {
+      "outcome": "passed",
+      "longrepr": ""
+    }
+  },
+  "collect_errors": [],
+  "exitstatus": 0
+}

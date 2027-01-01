@@ -1,0 +1,142 @@
+{
+  "schema": "doneproof/evidence@1",
+  "run_id": "01MB8CMVRNYEP2ZFZ94Z2TFMZN",
+  "generated_at": "2027-01-01T10:27:41Z",
+  "quick": false,
+  "language": "python",
+  "repo": {
+    "commit": "8d1751f3c8e7bfb403e8ae97f2f933bc8bbb81be",
+    "dirty": true
+  },
+  "env": {
+    "os": "windows",
+    "platform": "Windows-10-10.0.19044-SP0",
+    "python": "3.10.8",
+    "deps_hash": "sha256:d12a00fc0b5b2781fb30b1ebcb694529f07d63431c416915f609c11c89492e1a"
+  },
+  "integrity": {
+    "baseline_hash": "sha256:5ed39b339467806548e8373ae5209489e8c36c80d8b964d6f3cd91f8d9c47485"
+  },
+  "contract": null,
+  "commands": [
+    {
+      "cmd": "pytest -q tests",
+      "exit": 0,
+      "stdout_hash": "sha256:2e24d733a967b6d05773392a24236f9327ccfdda71a8ea1cba7d6be3eb466cda",
+      "duration_ms": 953,
+      "replay": true,
+      "coverage": false,
+      "pytest_config": {
+        "mode": "project",
+        "path": "tox.ini"
+      },
+      "offline": true
+    }
+  ],
+  "tests": {
+    "mode": "per-test",
+    "counts_known": true,
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "xfailed": 0,
+    "xpassed": 0,
+    "total": 2,
+    "tamper": [
+      "modified test/config file: tox.ini"
+    ],
+    "suspicious": [],
+    "failed_nodes": [],
+    "collect_errors": []
+  },
+  "coverage": null,
+  "mutants": {
+    "enabled": true,
+    "skipped": false,
+    "skip_reason": null,
+    "total": 3,
+    "killed": 3,
+    "survived": 0,
+    "equivalent": 0,
+    "invalid": 0,
+    "mkr": 1.0,
+    "survivors": [],
+    "equivalent_mutants": [],
+    "unapproved_whitelist": [],
+    "cache_hits": 0,
+    "timeout_kills": 0,
+    "skipped_by_limit": 0,
+    "duration_ms": 3641,
+    "operators": [
+      "AOR",
+      "ROR",
+      "COR",
+      "LCR",
+      "UOI",
+      "SDL",
+      "RVR",
+      "CRR"
+    ],
+    "files": [
+      "logic.py"
+    ],
+    "candidates": 3,
+    "complete": true,
+    "parse_errors": []
+  },
+  "oracle": {
+    "mode": "none",
+    "agreement": null,
+    "disagreements": [],
+    "skipped": false
+  },
+  "claims": [],
+  "stubs": [],
+  "verdict": "FAIL",
+  "reasons": [
+    "TAMPER: modified test/config file: tox.ini"
+  ],
+  "checks": {
+    "tamper": {
+      "status": "FAIL",
+      "reason": "1 monitored file(s) changed"
+    },
+    "tests": {
+      "status": "PASS",
+      "reason": "2 passed, 0 failed, 0 skipped"
+    },
+    "contract": {
+      "status": "NOT_APPLICABLE",
+      "reason": "no contract file attached"
+    },
+    "oracle": {
+      "status": "UNKNOWN",
+      "reason": "oracle.mode is none; semantic equivalence was not checked independently"
+    },
+    "mutation": {
+      "status": "PASS",
+      "reason": "3/3 mutants killed"
+    },
+    "stubs": {
+      "status": "PASS",
+      "reason": "no suspicious stubs"
+    },
+    "claims": {
+      "status": "NOT_APPLICABLE",
+      "reason": "no completion claim phrases were audited"
+    }
+  },
+  "unknowns": [
+    {
+      "check": "oracle",
+      "reason": "oracle.mode is none; semantic equivalence was not checked independently"
+    }
+  ],
+  "caveats": [],
+  "artifacts": {
+    "artifacts/config.yaml": "sha256:1d94c75c1a1f8961bbaf5029e6e6edd51fb98cc38b1d211f9e2a8eaa4d197d6f",
+    "artifacts/test.stderr.txt": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "artifacts/test.stdout.txt": "sha256:2e24d733a967b6d05773392a24236f9327ccfdda71a8ea1cba7d6be3eb466cda"
+  },
+  "signature": null
+}

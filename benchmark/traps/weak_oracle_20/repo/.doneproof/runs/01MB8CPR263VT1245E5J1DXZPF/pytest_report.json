@@ -1,0 +1,14 @@
+{
+  "nodes": {
+    "tests/test_logic.py::test_classify_returns_text": {
+      "outcome": "passed",
+      "longrepr": ""
+    },
+    "tests/test_logic.py::test_classify_not_none": {
+      "outcome": "passed",
+      "longrepr": ""
+    }
+  },
+  "collect_errors": [],
+  "exitstatus": 0
+}
