@@ -75,3 +75,29 @@ def test_old_cache_version_is_ignored(tmp_path: Path) -> None:
     assert result["mutants"]["cache_hits"] == 0
     assert result["mutants"]["survived"] >= 1
     assert result["verdict"] == "FAIL"
+
+
+def test_mutant_pytest_is_confined_to_its_own_copy(tmp_path: Path, monkeypatch) -> None:
+    # Regression: mutants run inside fresh copies under the OS temp root. Without bounding
+    # pytest's config discovery, collection walks up into the shared temp parent and races
+    # with sibling copies being deleted, producing "FileNotFoundError ... Interrupted"
+    # (exit 2). That was silently counted as kills, so results changed between runs.
+    import doneproof.mutation.runner as mr
+
+    seen: list[list[str]] = []
+    original = mr.execute_argv
+
+    def spy(argv, *args, **kwargs):
+        seen.append(list(argv))
+        return original(argv, *args, **kwargs)
+
+    monkeypatch.setattr(mr, "execute_argv", spy)
+    project = write_project(tmp_path / "proj", FILES, _cfg())
+    run_check(project, since="", quick=False)
+
+    assert seen, "mutation must actually execute the test command"
+    for argv in seen:
+        joined = " ".join(argv)
+        assert "--confcutdir" in joined, argv
+        assert "no:cacheprovider" in joined, argv
+

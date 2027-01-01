@@ -46,6 +46,24 @@ def verdict_exit_code(verdict: str) -> int:
     return {"PASS": 0, "FAIL": 1, "REVIEW": 2}.get(verdict, 2)
 
 
+def _validate_language_features(root: Path, config: dict[str, Any]) -> None:
+    """Fail closed on features that only have a Python implementation."""
+    language = config.get("language") or "python"
+    if language == "python":
+        return
+    if contract_path(root, config).exists():
+        raise ConfigError(
+            "doneproof.contract.yaml is only supported for language: python; "
+            f"remove the contract or set language: python (current language: {language})"
+        )
+    oracle_mode = (config.get("oracle") or {}).get("mode", "none")
+    if oracle_mode not in {None, "none"}:
+        raise ConfigError(
+            f"oracle.mode={oracle_mode!r} is only supported for language: python "
+            f"(current language: {language}); set oracle.mode: none"
+        )
+
+
 def run_check(
     root: Path,
     *,
@@ -60,6 +78,8 @@ def run_check(
 ) -> dict[str, Any]:
     root = Path(root).resolve()
     config = load_config(root)
+    language = config.get("language") or "python"
+    _validate_language_features(root, config)
     validate_oracle_config(root, config)
     run_id = new_run_id()
     run_dir = runs_dir(root) / run_id
@@ -78,7 +98,7 @@ def run_check(
     measure_cov = claim_enabled and needs_coverage(pre_claims)
 
     since_value = config.get("since") if since is _UNSET else since
-    changed = resolve_changed_lines(root, since_value)
+    changed = resolve_changed_lines(root, since_value, config)
 
     integrity = check_integrity(root, config)
     tamper = list(integrity["tamper"])
@@ -98,23 +118,59 @@ def run_check(
             pass
     nodes = test_res["nodes"]
     counts = summarize_nodes(nodes)
+    counts_known = language == "python"
+    tap_summary = None
+    if not counts_known and not test_res["timed_out"]:
+        # Node's default reporter emits TAP with per-test lines and a summary; that is real
+        # per-test data, so use it. Runners with other output formats stay exit-code only.
+        from .tap import parse_node_test_tap
+
+        tap = parse_node_test_tap(test_res["stdout"])
+        if tap is not None:
+            nodes = tap["nodes"]
+            counts = summarize_nodes(nodes)
+            counts_known = True
+            tap_summary = tap["summary"]
     failed_nodes = [
         {"node": node, "outcome": rec.get("outcome")}
         for node, rec in nodes.items()
         if rec.get("outcome") not in {"passed", "skipped", "xfailed"}
     ]
-    tests = {
-        "passed": counts["passed"],
-        "failed": counts["failed"] + counts["error"],
-        "skipped": counts["skipped"],
-        "xfailed": counts["xfailed"],
-        "xpassed": counts["xpassed"],
-        "total": len(nodes),
-        "tamper": tamper,
-        "suspicious": suspicious_tests,
-        "failed_nodes": failed_nodes[:200],
-        "collect_errors": test_res["collect_errors"][:20],
-    }
+    if counts_known:
+        tests = {
+            "mode": "per-test",
+            "counts_known": True,
+            "passed": counts["passed"],
+            "failed": counts["failed"] + counts["error"],
+            "skipped": counts["skipped"],
+            "xfailed": counts["xfailed"],
+            "xpassed": counts["xpassed"],
+            "total": len(nodes),
+            "tamper": tamper,
+            "suspicious": suspicious_tests,
+            "failed_nodes": failed_nodes[:200],
+            "collect_errors": test_res["collect_errors"][:20],
+        }
+        if tap_summary is not None:
+            tests["source"] = "node-tap"
+            tests["tap_summary"] = tap_summary
+    else:
+        # Non-pytest runners do not expose a portable per-test JSON stream. DoneProof
+        # reports the real exit code and refuses to invent pass/fail counts.
+        tests = {
+            "mode": "exit-code",
+            "counts_known": False,
+            "passed": None,
+            "failed": None,
+            "skipped": None,
+            "xfailed": None,
+            "xpassed": None,
+            "total": None,
+            "tamper": tamper,
+            "suspicious": suspicious_tests,
+            "failed_nodes": [],
+            "collect_errors": test_res["collect_errors"][:20],
+        }
     stdout_norm = normalize_output(test_res["stdout"], root)
     command_entry = {
         "cmd": config["test_command"],
@@ -131,10 +187,16 @@ def run_check(
         command_entry["timed_out"] = True
     commands = [command_entry]
 
-    baseline_ok = (
-        not test_res["timed_out"] and test_res["exit_code"] == 0
-        and counts["passed"] > 0 and counts["failed"] == 0 and counts["error"] == 0
-    )
+    if counts_known:
+        baseline_ok = (
+            not test_res["timed_out"] and test_res["exit_code"] == 0
+            and counts["passed"] > 0 and counts["failed"] == 0 and counts["error"] == 0
+        )
+    else:
+        baseline_ok = (
+            not test_res["timed_out"] and test_res["exit_code"] == 0
+            and not test_res["collect_errors"]
+        )
     coverage = test_res.get("coverage")
 
     # Contract
@@ -203,7 +265,7 @@ def run_check(
         if failed_nodes:
             detail = ": " + ", ".join(n["node"] for n in failed_nodes[:5])
         fail_reasons.append(f"test command exited {test_res['exit_code']}{detail}")
-    elif counts["passed"] == 0:
+    elif counts_known and counts["passed"] == 0:
         fail_reasons.append("no tests passed (0 passed)")
     if test_res["collect_errors"]:
         fail_reasons.append(f"pytest collection errors: {len(test_res['collect_errors'])}")
@@ -273,7 +335,15 @@ def run_check(
         tamper_check = {"status": "REVIEW", "reason": f"{len(suspicious_tests)} suspicious test pattern(s)"}
     else:
         tamper_check = {"status": "PASS", "reason": "no monitored files changed"}
-    tests_ok = tests.get("failed", 0) == 0 and tests.get("passed", 0) > 0 and not test_res["timed_out"] and not test_res["collect_errors"]
+    if counts_known:
+        tests_ok = tests.get("failed", 0) == 0 and tests.get("passed", 0) > 0 and not test_res["timed_out"] and not test_res["collect_errors"]
+        tests_reason = f"{tests.get('passed', 0)} passed, {tests.get('failed', 0)} failed, {tests.get('skipped', 0)} skipped"
+    else:
+        tests_ok = not test_res["timed_out"] and test_res["exit_code"] == 0 and not test_res["collect_errors"]
+        tests_reason = (
+            f"test command exited {test_res['exit_code']}; per-test counts are unavailable for "
+            f"language: {language} (verdict uses exit code + mutation testing)"
+        )
     contract_bad = [c for c in crit_results if c.get("status") in {"UNCOVERED", "FAILED"}]
     if contract is None:
         contract_check = {"status": "NOT_APPLICABLE", "reason": "no contract file attached"}
@@ -319,7 +389,7 @@ def run_check(
         claims_check = {"status": "PASS", "reason": f"{len(claims)}/{len(claims)} audited claims supported"}
     checks = {
         "tamper": tamper_check,
-        "tests": {"status": "PASS" if tests_ok else "FAIL", "reason": f"{tests.get('passed', 0)} passed, {tests.get('failed', 0)} failed, {tests.get('skipped', 0)} skipped"},
+        "tests": {"status": "PASS" if tests_ok else "FAIL", "reason": tests_reason},
         "contract": contract_check,
         "oracle": oracle_check,
         "mutation": mutation_check,
@@ -336,6 +406,7 @@ def run_check(
         "run_id": run_id,
         "generated_at": now_iso(),
         "quick": bool(quick),
+        "language": language,
         "repo": git_info(root),
         "env": env_info(),
         "integrity": {"baseline_hash": integrity["baseline_hash"]},

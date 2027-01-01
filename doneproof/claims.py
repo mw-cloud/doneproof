@@ -72,9 +72,10 @@ def audit_claims(text: str, evidence: dict[str, Any]) -> list[dict[str, Any]]:
     executed = evidence.get("command_executed", False)
     exit_code = evidence.get("command_exit")
     tests = evidence.get("tests", {}) or {}
-    passed = int(tests.get("passed", 0))
-    failed = int(tests.get("failed", 0))
-    skipped = int(tests.get("skipped", 0))
+    counts_known = bool(tests.get("counts_known", True))
+    passed = int(tests.get("passed") or 0)
+    failed = int(tests.get("failed") or 0)
+    skipped = int(tests.get("skipped") or 0)
     contract_present = bool(evidence.get("contract_present"))
     criteria: list[dict[str, Any]] = evidence.get("criteria", []) or []
     coverage = evidence.get("coverage")
@@ -83,7 +84,10 @@ def audit_claims(text: str, evidence: dict[str, Any]) -> list[dict[str, Any]]:
         if not executed:
             return False, "test command was not executed"
         if exit_code != 0:
-            return False, f"pytest exited {exit_code}"
+            return False, f"test command exited {exit_code}"
+        if not counts_known:
+            # No portable per-test stream for this runner; the exit code is the only honest signal.
+            return True, "test command exited 0 (per-test counts unavailable for this runner)"
         if passed <= 0:
             return False, "no tests passed"
         if failed > 0:

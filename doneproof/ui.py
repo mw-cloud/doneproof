@@ -601,7 +601,7 @@ footer{max-width:1180px; margin:0 auto; padding:0 clamp(1rem,3vw,2.5rem) 2.5rem;
     var root = $("ledger"); clear(root);
     var t = m.tests || {}, mu = m.mutants || {}, o = m.oracle || {}, claims = m.claims || [], stubs = m.stubs || [];
     var items = [];
-    items.push({num:(t.passed || 0) + "/" + (t.total || 0), lbl:"Tests passed", sub:(t.failed || 0) + " failed, " + (t.skipped || 0) + " skipped"});
+    items.push({num: t.counts_known === false ? "n/a" : (t.passed || 0) + "/" + (t.total || 0), lbl:"Tests passed", sub: t.counts_known === false ? "exit-code verdict (no per-test stream)" : (t.failed || 0) + " failed, " + (t.skipped || 0) + " skipped"});
     if (mu.skipped){ items.push({num:"—", lbl:"Mutation", sub: m.quick ? "Skipped in quick run" : (mu.skip_reason || "Skipped")}); }
     else { items.push({num: typeof mu.mkr === "number" ? mu.mkr.toFixed(2) : "—", lbl:"Mutation score", sub:(mu.killed || 0) + " killed / " + (mu.total || 0) + " mutants"}); }
     var supported = claims.filter(function(c){ return c.supported; }).length;
@@ -636,8 +636,8 @@ footer{max-width:1180px; margin:0 auto; padding:0 clamp(1rem,3vw,2.5rem) 2.5rem;
     else if ((t.suspicious || []).length){ stages.push({name:"Tamper", state:"review", tag:"Inspect", detail:t.suspicious.length + " suspicious mock pattern(s)"}); }
     else { stages.push({name:"Tamper", state:"pass", tag:"Clean", detail:"No monitored files changed"}); }
 
-    var testsOk = !(t.failed > 0) && (t.passed || 0) > 0;
-    stages.push({name:"Tests", state: testsOk ? "pass" : "fail", tag: testsOk ? "Passed" : "Failed", detail:(t.passed || 0) + " passed, " + (t.failed || 0) + " failed, " + (t.skipped || 0) + " skipped"});
+    var testsOk = t.counts_known === false ? !(t.failed > 0) : (!(t.failed > 0) && (t.passed || 0) > 0);
+    stages.push({name:"Tests", state: testsOk ? "pass" : "fail", tag: testsOk ? "Passed" : "Failed", detail: t.counts_known === false ? "exit code 0 (per-test counts unavailable)" : (t.passed || 0) + " passed, " + (t.failed || 0) + " failed, " + (t.skipped || 0) + " skipped"});
 
     if (!c){ stages.push({name:"Contract", state:"neutral", tag:"None", detail:"No contract file attached"}); }
     else {

@@ -34,7 +34,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     p_init = sub.add_parser("init", help="Initialize .doneproof config, key and test baseline")
-    p_init.add_argument("--lang", default="python", choices=["python"], help="Project language (v0.1: python)")
+    p_init.add_argument("--lang", default="python", choices=["python", "javascript"], help="Project language: python or javascript (JS/TS)")
     p_init.add_argument("--force", action="store_true", help="Rewrite config and re-trust current tests/assets/config baseline (keeps existing signing key; needs human approval)")
     p_init.add_argument("--approved-by", default=None, help="Record the human approving --force (refused in agent environments unless run in a terminal)")
 
@@ -49,7 +49,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_check_c.add_argument("--format", choices=["json", "text"], default="json", help="Output format")
 
     p_check = sub.add_parser("check", help="Run tamper detection, tests, mutation testing, oracle, claim audit and stub hunter")
-    p_check.add_argument("--since", default=None, help="Git ref for changed-line mutation scope (empty string disables diff restriction)")
+    p_check.add_argument(
+        "--since", nargs="?", const="", default=None,
+        help="Git ref for changed-line mutation scope (empty string disables diff restriction; "
+             "bare --since is treated as empty, so PowerShell's dropped empty argument still works)",
+    )
     p_check.add_argument("--quick", action="store_true", help="Tamper detection + tests + contract coverage + claim audit + stub hunter (no mutation/oracle)")
     p_check.add_argument("--max-mutants", type=int, default=None, help="Override mutation.max_mutants")
     p_check.add_argument("--jobs", type=int, default=None, help="Override mutation.jobs")
@@ -184,6 +188,10 @@ def _cmd_init(args: argparse.Namespace) -> int:
 
 def _cmd_contract(args: argparse.Namespace) -> int:
     root = Path.cwd()
+    from .config import config_path
+
+    if config_path(root).is_file() and load_config(root).get("language") != "python":
+        raise ConfigError("doneproof contracts are only supported for language: python")
     if args.contract_command == "new":
         contract, warning, llm_used = new_contract(
             root, Path(args.from_file), Path(args.out), no_llm=args.no_llm, offline=args.no_network,

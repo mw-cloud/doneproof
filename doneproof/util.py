@@ -25,6 +25,21 @@ HIDDEN_DIRS = {
 }
 TEST_DIR_NAMES = {"tests", "test", "__tests__"}
 TEST_FILE_RE = re.compile(r"(^test_.*\.py$|.*_test\.py$|^conftest\.py$)")
+JS_SOURCE_SUFFIXES = {".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"}
+JS_DECLARATION_SUFFIXES = (".d.ts", ".d.mts", ".d.cts")
+JS_TEST_DIR_NAMES = {"tests", "test", "__tests__", "spec", "specs"}
+JS_TEST_FILE_RE = re.compile(r"\.(?:test|spec)\.[cm]?[jt]sx?$")
+JS_CONFIG_NAMES = {
+    "package.json", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+    "pnpm-lock.yaml", "bun.lockb", "tsconfig.json", "jsconfig.json",
+    "babel.config.js", "babel.config.cjs", "babel.config.mjs", ".babelrc", ".babelrc.json",
+    ".mocharc.js", ".mocharc.json", ".mocharc.yml", ".mocharc.yaml", ".mocharc.cjs",
+    "karma.conf.js", "ava.config.js", "ava.config.mjs", "ava.config.cjs", ".swcrc",
+}
+JS_CONFIG_RE = re.compile(
+    r"^(?:jest|vitest|vite|karma|playwright|cypress|babel|ava|rollup|webpack)\.config\.[cm]?[jt]s$"
+)
+LANGUAGES = ("python", "javascript")
 DEFAULT_MONITOR_GLOBS = [
     "tests/**", "test/**", "fixtures/**", "golden/**", "snapshots/**", "__snapshots__/**",
     "testdata/**", "test_data/**", "**/*.snap", "**/*.golden",
@@ -95,6 +110,11 @@ def normalize_output(text: str, root: Path) -> str:
     text = re.sub(r"\bin \d+(?:\.\d+)?s\b", "in <TIME>", text)
     text = re.sub(r"\bin \d+(?:\.\d+)? seconds?\b", "in <TIME>", text)
     text = re.sub(r"\(\d+\.\d+s\)", "(<TIME>)", text)
+    # Test-runner timings (node --test TAP, vitest, jest) vary run to run.
+    text = re.sub(r"(duration_ms:\s*)\d+(?:\.\d+)?", r"\1<TIME>", text)
+    text = re.sub(r"(# duration_ms\s+)\d+(?:\.\d+)?", r"\1<TIME>", text)
+    text = re.sub(r"\b(?:Duration|Time):\s*\d+(?:\.\d+)?\s*(?:ms|s)\b", "<TIME>", text)
+    text = re.sub(r"\b\d+(?:\.\d+)?\s*ms\b", "<TIME>", text)
     return text
 
 
@@ -157,6 +177,24 @@ def python_argv(parts: list[str]) -> list[str]:
 def is_test_file(rel: str) -> bool:
     p = Path(rel)
     return bool(TEST_FILE_RE.match(p.name)) or any(part in TEST_DIR_NAMES for part in p.parts[:-1])
+
+
+def is_js_test_file(rel: str) -> bool:
+    p = Path(rel)
+    if p.suffix not in JS_SOURCE_SUFFIXES:
+        return False
+    if JS_TEST_FILE_RE.search(p.name):
+        return True
+    return any(part in JS_TEST_DIR_NAMES for part in p.parts[:-1])
+
+
+def active_language(config: dict[str, Any] | None) -> str:
+    lang = (config or {}).get("language")
+    return lang if lang in LANGUAGES else "python"
+
+
+def is_js_config_file(name: str) -> bool:
+    return name in JS_CONFIG_NAMES or bool(JS_CONFIG_RE.match(name))
 
 
 def walk_files(root: Path, exclude_dirs: Iterable[str] = ()) -> list[Path]:
@@ -244,6 +282,31 @@ def production_py_files(root: Path, exclude_dirs: Iterable[str] = (), config: di
     return result
 
 
+def production_js_files(root: Path, exclude_dirs: Iterable[str] = (), config: dict[str, Any] | None = None) -> list[Path]:
+    root = Path(root).resolve()
+    tracked = {p.relative_to(root).as_posix() for p in test_files(root, config)}
+    result = []
+    for p in walk_files(root, exclude_dirs):
+        if p.suffix not in JS_SOURCE_SUFFIXES:
+            continue
+        rel = p.relative_to(root).as_posix()
+        if rel in tracked or is_js_test_file(rel):
+            continue
+        if p.name.endswith(JS_DECLARATION_SUFFIXES):
+            continue
+        result.append(p)
+    return result
+
+
+def production_source_files(
+    root: Path, exclude_dirs: Iterable[str] = (), config: dict[str, Any] | None = None,
+) -> list[Path]:
+    """Production source files for the configured language."""
+    if active_language(config) == "javascript":
+        return production_js_files(root, exclude_dirs, config)
+    return production_py_files(root, exclude_dirs, config)
+
+
 def test_files(root: Path, config: dict[str, Any] | None = None) -> list[Path]:
     """Monitored test assets + test configuration + CI files."""
     root = Path(root).resolve()
@@ -253,12 +316,25 @@ def test_files(root: Path, config: dict[str, Any] | None = None) -> list[Path]:
         integrity = cfg.get("integrity")
         if isinstance(integrity, dict) and isinstance(integrity.get("monitor_globs"), list):
             globs = [str(g) for g in integrity["monitor_globs"]]
+    language = active_language(cfg)
     py_patterns = pytest_python_files(root)
     result: list[Path] = []
     for p in walk_files(root):
         rel = p.relative_to(root).as_posix()
         name = p.name
         if p.suffix in {".pyc", ".pyo"}:
+            continue
+        if language == "javascript":
+            if p.suffix in JS_SOURCE_SUFFIXES and is_js_test_file(rel):
+                result.append(p)
+            elif is_js_config_file(name) and p.parent == root:
+                result.append(p)
+            elif rel.startswith(".github/workflows/") and p.suffix in {".yml", ".yaml"}:
+                result.append(p)
+            elif rel in {".gitlab-ci.yml", ".circleci/config.yml"}:
+                result.append(p)
+            elif any(fnmatch.fnmatchcase(rel, pattern) for pattern in globs):
+                result.append(p)
             continue
         if p.suffix == ".py" and (is_test_file(rel) or matches_test_pattern(name, py_patterns)):
             result.append(p)

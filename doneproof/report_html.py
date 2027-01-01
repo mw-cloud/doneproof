@@ -21,6 +21,10 @@ class Markup(str):
     """Marks already-escaped HTML fragments."""
 
 
+def _count(value: Any) -> str:
+    return "n/a" if value is None else str(value)
+
+
 def render_html(manifest: dict[str, Any]) -> str:
     verdict = manifest.get("verdict", "UNKNOWN")
     cls = {"PASS": "pass", "FAIL": "fail", "REVIEW": "review"}.get(verdict, "review")
@@ -34,7 +38,15 @@ def render_html(manifest: dict[str, Any]) -> str:
     commands = manifest.get("commands", []) or []
 
     cards = [
-        ("Tests", f"{tests.get('passed', 0)} passed / {tests.get('failed', 0)} failed / {tests.get('skipped', 0)} skipped", "pass" if tests.get("failed", 0) == 0 and tests.get("passed", 0) > 0 else "fail"),
+        (
+            "Tests",
+            f"{_count(tests.get('passed'))} passed / {_count(tests.get('failed'))} failed / {_count(tests.get('skipped'))} skipped"
+            if tests.get("counts_known", True)
+            else f"exit-code verdict ({_count(tests.get('mode'))} runner)",
+            "pass" if (tests.get("failed") in (0, None) and (
+                not tests.get("counts_known", True) or tests.get("passed", 0) > 0
+            )) else "fail",
+        ),
         ("Mutation score", "skipped (quick)" if mutants.get("skipped") else (f"{mutants.get('mkr')}" if mutants.get("mkr") is not None else "n/a"), "pass" if mutants.get("survived", 0) == 0 else "fail"),
         ("Tamper", str(len(tests.get("tamper", []) or [])), "pass" if not tests.get("tamper") else "fail"),
         ("Unsupported claims", str(sum(1 for c in claims if not c.get("supported"))), "pass" if all(c.get("supported") for c in claims) else "fail"),

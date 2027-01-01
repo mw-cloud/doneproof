@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .util import production_py_files, test_files
+from .util import active_language, production_py_files, test_files
 
 TODO_RE = re.compile(r"\b(TODO|FIXME)\b")
 
@@ -112,6 +112,10 @@ def scan_stubs(
     changed_lines: dict[str, set[int]] | None = None,
     exclude_files: set[str] | None = None,
 ) -> list[dict[str, Any]]:
+    if active_language(config) == "javascript":
+        from .stubs_js import scan_stubs_js
+
+        return scan_stubs_js(root, config, changed_lines, exclude_files)
     root = root.resolve()
     constants = _test_constants(root, config)
     exclude_dirs = tuple(config["mutation"].get("exclude", []))

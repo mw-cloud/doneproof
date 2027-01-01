@@ -7,7 +7,7 @@ from typing import Any
 import yaml
 
 from .errors import ConfigError
-from .util import DEFAULT_MONITOR_GLOBS, atomic_write_text
+from .util import DEFAULT_MONITOR_GLOBS, LANGUAGES, atomic_write_text
 
 ALL_OPERATORS = ["AOR", "ROR", "COR", "LCR", "UOI", "SDL", "RVR", "CRR"]
 
@@ -82,8 +82,8 @@ def validate_config(raw: Any) -> dict[str, Any]:
     if raw.get("schema") != "doneproof/config@1":
         raise ConfigError("config schema must be 'doneproof/config@1'")
     cfg = _deep_merge(DEFAULT_CONFIG, raw)
-    if cfg.get("language") != "python":
-        raise ConfigError("v0.1 only supports language: python")
+    if cfg.get("language") not in LANGUAGES:
+        raise ConfigError(f"language must be one of {list(LANGUAGES)} (got {cfg.get('language')!r})")
     if not isinstance(cfg.get("test_command"), str) or not cfg["test_command"].strip():
         raise ConfigError("test_command must be a non-empty string")
     if cfg.get("since") is not None and not isinstance(cfg.get("since"), str):
@@ -164,8 +164,8 @@ def load_config(root: Path) -> dict[str, Any]:
 
 
 def init_project(root: Path, lang: str = "python", force: bool = False, approved_by: str | None = None) -> dict[str, Any]:
-    if lang != "python":
-        raise ConfigError("v0.1 only supports --lang python")
+    if lang not in LANGUAGES:
+        raise ConfigError(f"--lang must be one of {list(LANGUAGES)}")
     root = root.resolve()
     if not root.exists():
         raise ConfigError(f"project directory does not exist: {root}")
@@ -179,6 +179,9 @@ def init_project(root: Path, lang: str = "python", force: bool = False, approved
     config_created = force or not cfg_file.exists()
     if config_created:
         cfg = copy.deepcopy(DEFAULT_CONFIG)
+        cfg["language"] = lang
+        if lang == "javascript":
+            cfg["test_command"] = "npm test"
         header = "# DoneProof configuration. See README.md for every field.\n"
         cfg_file.write_text(header + yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8", newline="\n")
         created.append(str(cfg_file.relative_to(root)))

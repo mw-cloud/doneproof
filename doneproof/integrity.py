@@ -11,7 +11,7 @@ from typing import Any
 from .config import baseline_files_dir, baseline_path, config_path
 from .errors import ConfigError
 from .signing import sign_baseline_data, verify_baseline_signature
-from .util import atomic_write_text, dump_json, now_iso, sha256_file, test_files
+from .util import JS_SOURCE_SUFFIXES, atomic_write_text, dump_json, is_js_test_file, now_iso, sha256_file, test_files
 
 SKIP_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("pytest.mark.skip", re.compile(r"@pytest\.mark\.skip(?:if)?\b")),
@@ -26,6 +26,14 @@ SKIP_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("skip=", re.compile(r"\bskip\s*=")),
 ]
 MOCK_PATTERN = re.compile(r"monkeypatch\.setattr|\bmock\.patch|\bunittest\.mock\.patch|\bpatch\s*\(")
+JS_SKIP_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (".only(", re.compile(r"\b(?:it|test|describe)\.only\s*\(")),
+    (".skip(", re.compile(r"\b(?:it|test|describe)\.skip\s*\(")),
+    (".todo(", re.compile(r"\b(?:it|test)\.todo\s*\(")),
+    ("xit/xdescribe", re.compile(r"\b(?:xit|xdescribe)\s*\(")),
+]
+JS_ASSERT_PATTERN = re.compile(r"\bassert(?:\.\w+)?\s*\(|\bexpect\s*\(|\bshould\b")
+JS_MOCK_PATTERN = re.compile(r"\bjest\.mock\s*\(|\bvi\.mock\s*\(|\bsinon\.")
 
 
 def _load_cfg_optional(root: Path) -> dict[str, Any] | None:
@@ -198,8 +206,21 @@ def check_integrity(root: Path, config: dict[str, Any] | None = None) -> dict[st
             continue
 
         if new_path.suffix != ".py":
-            # Non-Python test assets (fixtures, golden files, snapshots, data) are protected
-            # by whole-file hashes; unusual Python-only patterns are not meaningful there.
+            # Non-Python test assets (fixtures, golden files, snapshots, data, JS/TS tests)
+            # are protected by whole-file hashes; JS/TS test files additionally get the
+            # skip/only and assertion-count checks below because they are executable specs.
+            if new_path.suffix in JS_SOURCE_SUFFIXES and is_js_test_file(rel):
+                new_text = new_path.read_text(encoding="utf-8", errors="replace")
+                for lineno, line in _added_lines(old_text, new_text):
+                    for name, pattern in JS_SKIP_PATTERNS:
+                        if pattern.search(line):
+                            tamper.append(f"{rel}:{lineno} {name} added: {line.strip()[:120]}")
+                    if JS_MOCK_PATTERN.search(line):
+                        suspicious.append(f"{rel}:{lineno} mock in changed test line: {line.strip()[:120]}")
+                old_asserts = len(JS_ASSERT_PATTERN.findall(old_text))
+                new_asserts = len(JS_ASSERT_PATTERN.findall(new_text))
+                if new_asserts < old_asserts:
+                    tamper.append(f"{rel}: assertion count decreased ({old_asserts} -> {new_asserts})")
             continue
         new_text = new_path.read_text(encoding="utf-8", errors="replace")
         for lineno, line in _added_lines(old_text, new_text):

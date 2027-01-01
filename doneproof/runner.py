@@ -192,13 +192,28 @@ def pytest_bootstrap_argv(pytest_args: list[str]) -> list[str]:
     return [sys.executable, str(PYTEST_BOOTSTRAP), *pytest_args]
 
 
+def resolve_executable(token: str) -> str:
+    """Resolve the first token of a non-Python test command (npm, npx, node, pnpm, ...)."""
+    if not token:
+        raise ConfigError("test_command is empty")
+    candidate = Path(token)
+    if candidate.is_file():
+        return str(candidate)
+    found = shutil.which(token)
+    if found:
+        return found
+    raise ConfigError(f"test command executable not found on PATH: {token}")
+
+
 def build_test_argv(
     test_command: str, report_path: Path, extra_args: list[str] | None = None,
-    root: Path | None = None, disable_hypothesis: bool = False,
+    root: Path | None = None, disable_hypothesis: bool = False, language: str = "python",
 ) -> list[str]:
     parts = split_command(test_command)
     if not parts:
         raise ConfigError("test_command is empty")
+    if language != "python":
+        return [resolve_executable(parts[0]), *parts[1:]]
     pytest_args = split_pytest_command(parts)
     argv = pytest_bootstrap_argv(pytest_args) if pytest_args is not None else python_argv(parts)
     if disable_hypothesis and not any(a in {"no:hypothesispytest", "hypothesispytest"} for a in argv):
@@ -370,12 +385,14 @@ def run_baseline_tests(
     timeout_ms: int = 180000,
     offline: bool = False,
 ) -> dict[str, Any]:
+    language = (config.get("language") or "python")
     argv = build_test_argv(
         config["test_command"], report_path, root=root,
-        disable_hypothesis=not project_uses_hypothesis(root, config),
+        disable_hypothesis=language == "python" and not project_uses_hypothesis(root, config),
+        language=language,
     )
     used_coverage = False
-    if with_coverage and coverage_data is not None:
+    if with_coverage and coverage_data is not None and language == "python":
         wrapped = wrap_with_coverage(argv, coverage_data)
         if wrapped is not None:
             argv = wrapped
@@ -390,6 +407,7 @@ def run_baseline_tests(
         env["COVERAGE_FILE"] = str(coverage_data)
     result = execute_argv(argv, root, report_path, timeout_ms=timeout_ms, env=env)
     result["used_coverage"] = used_coverage
+    result["language"] = language
     result["coverage"] = None
     if used_coverage and coverage_data is not None:
         result["coverage"] = measure_coverage(

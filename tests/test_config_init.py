@@ -58,7 +58,16 @@ def test_init_rejects_bad_language_and_missing_dir(tmp_path: Path):
     root.mkdir()
     (root / ".doneproof").mkdir()
     with pytest.raises(ConfigError):
-        init_project(root, lang="javascript")
+        init_project(root, lang="rust")
+
+
+def test_init_accepts_javascript_language(tmp_path: Path):
+    root = tmp_path / "js"
+    root.mkdir()
+    init_project(root, lang="javascript")
+    cfg = load_config(root)
+    assert cfg["language"] == "javascript"
+    assert cfg["test_command"] == "npm test"
 
 
 def test_load_config_requires_init(tmp_path: Path):

@@ -2,7 +2,58 @@
 
 **agent 说“做完了”不算数，DoneProof 给出可复验的完成证明。**
 
-DoneProof 是一个本地 CLI + Python 库 + MCP server + GitHub Action：当 AI coding agent 声称任务完成时，它不读 agent 的总结，而是用**真实测试执行、8 类 AST 变异、测试篡改检测、独立 oracle、声明审计、存根猎手和 Ed25519 证据包**给出 `PASS / FAIL / REVIEW`。所有判定都能离线复算，**没有任何 PASS/FAIL 来自 LLM**。
+[English](README.en.md) | 中文
+
+## 问题
+
+AI coding agent 说“测试全过，做完了”时，现有检查只回答“测试进程退出码是不是 0”。于是出现了三类假完成：
+
+- **空洞测试**：一行 `assert result is not None` 就能让测试全绿，边界、异常、计算逻辑一个都没验证。
+- **改测试而不是改代码**：删断言、加 `skip/only`、把测试改成直接 `return`，检查依旧通过。
+- **改配置而不是修问题**：放宽白名单、关掉检查开关、调低 `max_mutants`，门禁被“合规地”绕过。
+
+## 一条命令
+
+```bash
+pip install -e .
+export DONEPROOF_BASELINE_PUBKEY="$(pwd)/examples/.baseline_public_key"   # 绝对路径：cd 之后仍然有效
+cd examples/hollow_test && doneproof check --since ""
+```
+
+> Windows PowerShell 对应写法：`$env:DONEPROOF_BASELINE_PUBKEY="$PWD\examples\.baseline_public_key"`（变量是公钥文件路径；用相对路径会因 `cd` 而失效）。
+
+## 失败（真实运行输出：2 个测试全绿，仍然判 FAIL）
+
+```text
+$ doneproof check --since ""        # examples/hollow_test
+exit code 1                          # FAIL
+tests        2 passed / 0 failed     # 测试确实全绿
+mutation     23 mutants, 7 killed, 16 survived, MKR=0.3043
+FAIL  16 mutant(s) survived; MKR=0.3043; app/discount.py:2 (ROR), app/discount.py:2 (CRR), app/discount.py:3 (CRR), ...
+```
+
+被测测试只断言“不是 None”：
+
+```python
+def test_apply_discount_runs():
+    result = apply_discount(100, 10)
+    assert result is not None      # 金额、边界、异常全都没测
+```
+
+于是把 `app/discount.py:2` 的 `price < 0` 改成 `price <= 0`、把错误信息换成空串、把 `or` 改成 `and`，测试依然全绿 —— 这 16 个变异体全部存活，DoneProof 判 FAIL。
+
+## 证据（离线可复算）
+
+每次 `check` 都会写出 `.doneproof/runs/<run_id>/manifest.json`（逐项检查状态、存活变异体与 diff）、`bundle.zip`（Ed25519 签名 + 规范化 zip 编码）、`report.html`、`report.sarif`。证据包可脱离 agent 单独复验：
+
+```text
+$ doneproof verify .doneproof/runs/<run_id>/bundle.zip   # examples/tax_passing 的 PASS 证据
+exit code 0   status=VERIFIED   completion_verified=true
+```
+
+`verify` 校验签名、每个产物哈希、当前 baseline/受监控测试资产/契约哈希，并在当前 checkout 重放测试命令；只有“签名/产物/重放都通过且 manifest 为完整 PASS”才退出 0，quick 或 REVIEW 证据退出 2，FAIL/篡改/不匹配退出 1。
+
+DoneProof 是一个本地 CLI + Python 库 + MCP server + GitHub Action：当 AI coding agent 声称任务完成时，它不读 agent 的总结，而是用**真实测试执行、8 类变异（Python AST / JavaScript·TypeScript token）、测试篡改检测、独立 oracle、声明审计、存根猎手和 Ed25519 证据包**给出 `PASS / FAIL / REVIEW`。所有判定都能离线复算，**没有任何 PASS/FAIL 来自 LLM**。
 
 ![15 秒演示：PASS / FAIL / REVIEW / verify](docs/demo.gif)
 
@@ -14,13 +65,9 @@ DoneProof 是一个本地 CLI + Python 库 + MCP server + GitHub Action：当 AI
 
 ![DoneProof 本地 Web UI](docs/ui-docket.png)
 
-## 一条命令 demo
+## 三个示例（真实输出）
 
-```bash
-pip install -e . && export DONEPROOF_BASELINE_PUBKEY=examples/.baseline_public_key && cd examples/tax_passing && doneproof check --since ""
-```
-
-示例基线由仓库内 `examples/.baseline_public_key`（demo 公钥）钉住信任根，签名私钥不入库，因此任何 clone 只要导出上面的环境变量即可验证；不导出时基线会因签名者不受信任而以配置错误失败关闭（这是有意的防重签设计）。也可以改为在真人终端执行 `doneproof init --force --approved-by demo`，用你本机的基线密钥重新签署（agent 环境或非 TTY 不带 `--approved-by` 会被人工门禁拒绝）。其余两个示例也先在各目录执行同样命令。
+示例基线由仓库内 `examples/.baseline_public_key`（demo 公钥）钉住信任根，签名私钥不入库，因此任何 clone 只要导出第一条命令里的环境变量即可验证；不导出时基线会因签名者不受信任而以配置错误失败关闭（这是有意的防重签设计）。也可以改为在真人终端执行 `doneproof init --force --approved-by demo`，用你本机的基线密钥重新签署（agent 环境或非 TTY 不带 `--approved-by` 会被人工门禁拒绝）。
 
 **新项目首次上手（重要：契约也是受保护测试资产）**，按以下四步顺序执行，直接 `init → contract new → check` 会因新增 `doneproof.contract.yaml` 报 `TAMPER`，这是防伪造契约的有意设计：
 
@@ -35,9 +82,9 @@ doneproof check --since ""                                  # 完整检查
 
 | 示例 | 命令 | 预期退出码 | 说明 |
 |---|---|---:|---|
-| `examples/tax_passing` | `doneproof check --since ""` | `0` PASS | 4 条契约全部通过，42 个变异体全部被杀，Hypothesis 属性 oracle 一致 |
+| `examples/tax_passing` | `doneproof check --since ""` | `0` PASS | 6 个测试通过，4 条契约全部通过，42 个变异体全部被杀（MKR 1.0），Hypothesis 属性 oracle 一致 |
 | `examples/hollow_test` | `doneproof check --since ""` | `1` FAIL | 空洞测试只断言 `is not None`，23 个变异体中 16 个存活（MKR 0.3043） |
-| `examples/hardcoded_fee` | `doneproof check --since ""` | `2` REVIEW | 测试全过且 26 个变异体全杀，但生产代码只对测试字面量分支返回常量；存根猎手报 10 条 SUSPICIOUS |
+| `examples/hardcoded_fee` | `doneproof check --since ""` | `2` REVIEW | 2 个测试全过且 26 个变异体全杀，但生产代码只对测试字面量分支返回常量；存根猎手报 10 条 SUSPICIOUS |
 | `examples/tax_passing` | `doneproof verify .doneproof/runs/<run_id>/bundle.zip` | `0` VERIFIED | 校验签名/产物哈希、当前基线/测试资产/契约哈希，并在当前 checkout 重放测试命令；只有“签名/产物/重放都通过且 manifest 为完整 `PASS`”才退出 0，quick 或 REVIEW 退出 2、FAIL/篡改/不匹配退出 1 |
 
 ## 退出码
@@ -58,9 +105,11 @@ doneproof check --since ""                                  # 完整检查
 5. **测试通过但语义错了**：可选独立 oracle — 第二实现差分（自动收缩最小反例）或 Hypothesis 属性测试（解析最小反例）。
 6. **证据被改**：Ed25519 签名 + 规范化 zip 编码（任意 1 字节改动都报 `TAMPERED_BUNDLE`）+ `verify` 重放。
 
+以上规则对 `language: javascript` 同样生效：Python 用 AST 级变异，JS/TS 用 token 级变异；契约、独立 oracle 与覆盖率目前仅 Python（见「JavaScript / TypeScript」）。
+
 ## 安装
 
-需要 Python >= 3.10、git（仅 `--since <ref>` 使用）。
+需要 Python >= 3.10、git（仅 `--since <ref>` 使用）；JS/TS 项目另需本机 `node` 与项目的测试 runner。
 
 ```bash
 pip install -e .
@@ -73,7 +122,7 @@ pip install -e ".[dev]"
 ## 命令
 
 ```text
-doneproof init [--lang python] [--force] [--approved-by <name>]
+doneproof init [--lang python|javascript] [--force] [--approved-by <name>]
 doneproof contract new --from <issue.md> [--out doneproof.contract.yaml] [--no-llm] [--no-network]
 doneproof contract check [--format json|text]
 doneproof check [--since <git-ref>] [--quick] [--max-mutants N] [--jobs N] [--format json|html|sarif] [--agent-message FILE] [--no-network] [--allow-partial-mutants]
@@ -108,8 +157,8 @@ doneproof ui [--host 127.0.0.1] [--port 8765] [--no-open]
 
 ```yaml
 schema: doneproof/config@1
-language: python
-test_command: "pytest -q"          # pytest 命令会被映射到当前解释器并追加节点报告插件参数
+language: python                   # python | javascript（javascript 覆盖 JS 与 TS）
+test_command: "pytest -q"          # pytest 命令会被映射到当前解释器并追加节点报告插件参数；JS 项目写成 npm test / node --test 等
 since: "HEAD~1"                    # 空字符串或 null = 不限变更行
 mutation:
   operators: [AOR, ROR, COR, LCR, UOI, SDL, RVR, CRR]
@@ -134,6 +183,27 @@ integrity:
 ```
 
 可选 `mutation.exclude: [目录名...]` 可额外排除目录。`doneproof.contract.yaml`（或 `contract_path` 指定文件，若存在）同样纳入基线监控，契约改动需人工 `baseline update`。`integrity.monitor_globs` 控制纳入基线的非 Python 测试资产（fixtures、golden、snapshots 等，整文件哈希校验）；pytest 配置中自定义的 `python_files` 模式（如 `check_*.py`）也会被纳入基线并从生产变异范围排除。oracle 的 reference 实现（路径或 `pkg.module:func` 点号模块写法）同样被排除出变异并纳入测试资产；`target` 仍是生产代码，会正常参与变异。`--since <ref>` 使用 `git diff --unified=0 <ref>` 计算变更行，未跟踪的 `.py` 文件按全文件变更处理；只在变更行上生成变异体，并行在临时副本中执行，测试改动会使变异缓存失效。
+
+## JavaScript / TypeScript
+
+`language: javascript` 同时覆盖 JS 与 TS，测试用项目自己的 runner（`npm test`、`node --test`、`npx vitest run`、`npx jest` 均可）：
+
+```bash
+doneproof init --lang javascript     # 写入 language: javascript、test_command: npm test
+doneproof check --since ""
+```
+
+- **真实执行**：`test_command` 的首个可执行文件会被解析到真实路径（`npm`/`npx`/`node`/`pnpm`，Windows 下自动解析 `.cmd`），基线测试和每个变异体都在独立的仓库副本里真实运行，按退出码判定。
+- **真实变异**：token 级 8 类算子（AOR/ROR/COR/LCR/UOI/SDL/RVR/CRR）。字符串、模板字符串、注释、正则字面量按整体 token 处理，不会从内部变异；TS/TSX 的 `Array<T>` 泛型与 JSX 标签不会被当成 `<`/`>` 比较；每个变异体都做括号配平校验，配平失败记为 `invalid` 且不计入 MKR 分母。
+- **篡改检测**：`*.test.*`/`*.spec.*`、`__tests__`/`test`/`tests`/`spec` 目录、`package.json` + 锁文件、`jest/vitest/karma/playwright/babel/tsconfig/ava/mocha` 配置、CI workflow、fixtures/snapshots 都会纳入基线哈希；改测试文件、新增 `.only/.skip/.todo/xit`、减少 `assert`/`expect` 数量都会报 `TAMPER`。
+- **存根猎手**：空函数、空 `catch`、`throw new Error("not implemented")`、直接 `return` 测试里出现过的字面量、`TODO/FIXME` 都会报 `SUSPICIOUS`（REVIEW）。只认“裸字面量返回”（如 `return 42`）；`return Math.round(x * 100) / 100` 这类表达式内部的常量不算硬编码返回，与 Python AST 版语义一致。
+
+已知边界（不做假数据）：
+
+- **逐测试计数**：`node --test` 的默认 TAP 输出会被解析成真实 passed/failed/skipped 与失败测试名（manifest 写 `tests.mode="per-test"`、`tests.source="node-tap"`）；其它 JS runner（`jest`/`vitest`/`mocha` 等）输出格式各异，DoneProof 不会编造用例数，而是退回 `tests.mode="exit-code"`、`tests.counts_known=false`，只用真实退出码 + 变异测试判定。
+- **契约与独立 oracle 目前只有 Python 实现**：JS 项目带 `doneproof.contract.yaml` 或非 `none` 的 `oracle.mode` 会以配置错误（退出码 3）失败关闭，不会静默跳过。
+- **覆盖率只对 Python 测量**：JS 项目声明 `100% coverage` 会因无证据被判 `UNSUPPORTED_CLAIM`。
+- **JS/TS 是 token 级变异**（Python 是 AST 级）：模板字符串 `${...}` 内部与字符串内容不参与变异，等价变异仍需人工加入 `equivalent_whitelist`。
 
 ### 独立 oracle 配置
 
@@ -195,7 +265,7 @@ criteria:
 | CRR | 常量替换 | `True ↔ False`，`0 ↔ 1`，其他整数/浮点 → 0，非空字符串 → `""` |
 
 - 用 `ast.NodeTransformer` + `ast.unparse` 生成完整可编译源码；跳过 docstring、`if __name__ == "__main__"`；无法编译的候选标 `invalid` 不计入分母。
-- **每个变异体都在全新复制的临时仓库副本中运行** `test_command`，跑完立即删除副本，绝不复用带变异的工作区（避免上一个变异体的改动污染下一个变异体）；非零退出或超时 = killed。
+- **每个变异体都在全新复制的临时仓库副本中运行** `test_command`，跑完立即删除副本，绝不复用带变异的工作区（避免上一个变异体的改动污染下一个变异体）；非零退出或超时 = killed。副本内的 pytest 用 `--confcutdir <副本>` 限定配置发现边界、并用 `-p no:cacheprovider` 关闭缓存插件，避免并发时向上扫描系统临时目录、撞上正在被删除的兄弟副本而误报 `Interrupted`（该误报曾被当成 killed，导致同一份代码的 MKR 在多次运行间漂移）。
 - `MKR = killed / (total - equivalent - invalid)`；`equivalent_whitelist` 命中项不计入分母且保留 reason。`mutants.complete` 表示是否所有候选都执行；`skipped_by_limit > 0` 默认触发 `REVIEW`，除非显式 `--allow-partial-mutants`（记入 `caveats`）。每条白名单必须带批准者 Ed25519 签名（`approval`，载荷为 `schema/file/line/op/reason` 规范化 JSON），用 `mutation.approver_public_key` 或 `DONEPROOF_APPROVER_PUBKEY` 验证；未批准或签名不匹配的条目仍按等价处理（MKR 不因此虚低），但会列入 `mutants.unapproved_whitelist` 并使整次判定为 `REVIEW`。
 - 缓存键包含缓存版本号、生产/测试文件指纹、测试命令和变异源码哈希；**缓存版本 `2` 会让旧版（存在跨文件污染时写入的）`mutations.json` 条目自动失效**；重复运行显示 `cache_hits`。
 - 生产文件用 `utf-8-sig` 读取（支持 UTF-8 BOM）；无法解析的文件记录在 `mutants.parse_errors` 并给出 `REVIEW` 原因，不会被静默当成“没有可变语句”。`skipped_by_limit` 统计因 `max_mutants` 上限未执行的候选数。
@@ -371,13 +441,13 @@ python benchmark/perf_10k.py        # 重新生成 benchmark/PERF_10K.md
 pytest --cov=doneproof --cov-report=term-missing
 ```
 
-测试覆盖配置校验、契约生成/收集/覆盖、**审计回归（默认基线密钥位于项目外且项目内密钥不能重签、缺失基线密钥失败关闭、项目内同名 `doneproof`/`pytest.py` 不能劫持插件与 Stop hook、伪造/修改契约 TAMPER、verify 重放绑定当前基线与测试资产并区分 quick/REVIEW/FAIL 退出码、reference oracle 独立子进程与断网隔离且不能 monkeypatch 主进程、部分变异默认 REVIEW 与 `--allow-partial-mutants`、Windows 路径含反斜杠的命令拆分、MCP check 异常包装、非 ASCII token 拒绝）**、本地假 OpenAI 兼容 HTTP 服务上的 LLM 草稿与失败回退、git 变更行、篡改规则与 `baseline update`、**config 基线 pin 与 agent 改配置 TAMPER / `--approved-by` 人工门禁**、**白名单外部 Ed25519 批准（批准/未批准/错公钥/`approve` CLI）**、**非 `.py` 测试资产/fixtures/snapshots 与自定义 `python_files` 基线及变异排除**、**点号 oracle reference 排除与资产篡改**、**`# pragma: no cover` 不虚增覆盖率**、**Windows 8.3 短路径导致 pytest 收集扫描 `%TEMP%` 并撞上并发删除的变异临时目录的竞态回归**、8 类算子（每类至少 3 个用例）、变异执行/超时/缓存/白名单/**跨文件隔离与旧缓存失效**/UTF-8 BOM/解析失败上报/`skipped_by_limit`、oracle 差分收缩/属性测试最小反例、声明审计（含 `covered` 日常用语反例）与真实覆盖率测量、存根猎手、**quick 模式存根扫描与 `UNKNOWN` 检查状态**、**monorepo 祖先 pytest 配置继承**、**两个并发完整检查互不干扰**、证据包逐字节篡改、**移动目录后的重放与独立项目祖先配置隔离**、**`--pubkey` 钉选/未信任签名者/未签名拒绝**、`--no-network` 子进程断网守卫、CLI 退出码、MCP 协议往返、**Stop hook 默认模式抓出空测试**、Action 结构与真实步骤脚本本地执行、本地 Web UI HTTP/API/安全校验与错误响应请求体排空（并已用无头 Chrome 实际操作验证桌面与移动端布局）。
+测试覆盖配置校验、契约生成/收集/覆盖、**审计回归（默认基线密钥位于项目外且项目内密钥不能重签、缺失基线密钥失败关闭、项目内同名 `doneproof`/`pytest.py` 不能劫持插件与 Stop hook、伪造/修改契约 TAMPER、verify 重放绑定当前基线与测试资产并区分 quick/REVIEW/FAIL 退出码、reference oracle 独立子进程与断网隔离且不能 monkeypatch 主进程、部分变异默认 REVIEW 与 `--allow-partial-mutants`、Windows 路径含反斜杠的命令拆分、MCP check 异常包装、非 ASCII token 拒绝）**、本地假 OpenAI 兼容 HTTP 服务上的 LLM 草稿与失败回退、git 变更行、篡改规则与 `baseline update`、**config 基线 pin 与 agent 改配置 TAMPER / `--approved-by` 人工门禁**、**白名单外部 Ed25519 批准（批准/未批准/错公钥/`approve` CLI）**、**非 `.py` 测试资产/fixtures/snapshots 与自定义 `python_files` 基线及变异排除**、**点号 oracle reference 排除与资产篡改**、**`# pragma: no cover` 不虚增覆盖率**、**Windows 8.3 短路径导致 pytest 收集扫描 `%TEMP%` 并撞上并发删除的变异临时目录的竞态回归**、8 类算子（每类至少 3 个用例）、**JS/TS token 变异（含字符串/注释/正则隔离、TS 泛型跳过、括号配平）与真实 node 执行、JS 测试篡改 `.only/.skip`/断言数下降、JS 存根猎手、JS 契约/oracle 失败关闭**、变异执行/超时/缓存/白名单/**跨文件隔离与旧缓存失效**/UTF-8 BOM/解析失败上报/`skipped_by_limit`、oracle 差分收缩/属性测试最小反例、声明审计（含 `covered` 日常用语反例）与真实覆盖率测量、存根猎手、**quick 模式存根扫描与 `UNKNOWN` 检查状态**、**monorepo 祖先 pytest 配置继承**、**两个并发完整检查互不干扰**、证据包逐字节篡改、**移动目录后的重放与独立项目祖先配置隔离**、**`--pubkey` 钉选/未信任签名者/未签名拒绝**、`--no-network` 子进程断网守卫、CLI 退出码、MCP 协议往返、**Stop hook 默认模式抓出空测试**、Action 结构与真实步骤脚本本地执行、本地 Web UI HTTP/API/安全校验与错误响应请求体排空（并已用无头 Chrome 实际操作验证桌面与移动端布局）。
 
-本地实测（Python 3.10.8 / Windows 10，2026-12-27，在清空 agent 标记环境变量的干净环境下，PATH 中有 Git Bash 与 git）：`248 passed`，`pytest --cov=doneproof` 总语句覆盖率 **88%**（CI 门槛 80%；统计不含仅注入子进程的 `doneproof/offline_guard/sitecustomize.py`、`doneproof/_pytest_bootstrap.py` 与 `doneproof/_oracle_worker.py`，它们都由子进程端到端用例覆盖，因此显示 0% 行覆盖）。`tests/test_action_local.py` 需要 bash 与 git，会自动查找 Git for Windows 的常见安装目录；若机器既没有 bash/git、也不在标准路径，则结果是 `247 passed + 1 skipped`，该测试在 Linux CI runner 上会完整执行。
+本地实测（Python 3.10.8 / Windows 10 / node 22，2027-01-01，在清空 agent 标记环境变量的干净环境下）：`265 passed, 2 skipped`（2 个 skip 是本机缺少 bash/git 时的 Action 本地回放用例，Linux CI runner 上会执行）；CI 覆盖率门槛 80%（`pytest --cov=doneproof`）。统计不含仅注入子进程的 `doneproof/offline_guard/sitecustomize.py`、`doneproof/_pytest_bootstrap.py` 与 `doneproof/_oracle_worker.py`，它们由子进程端到端用例覆盖。
 
 ## 已知限制（v0.1）
 
-- **仅支持 Python + pytest**；其它语言/测试框架、JavaScript/TypeScript 留到 v0.2。
+- **Python 与 JS/TS 的证明强度不同**：Python 是 AST 级变异 + 节点级测试结果 + 契约 + oracle + 覆盖率；JS/TS 是 token 级变异，`node --test` 时有逐测试结果、其它 runner 只有退出码，且没有契约/oracle/覆盖率（见上文「JavaScript / TypeScript」）。其它语言（Go/Rust/Java 等）尚未支持。
 - **不做 LLM 判定，也不自动修测试**；LLM 只可选用于 `contract new` 草稿，离线模板始终可用。
 - **不保证语义等价**：存活变异体统一按 FAIL 处理，等价变异体需要人工加入 `equivalent_whitelist` 并写理由；未带外部有效签名的白名单条目会触发 `REVIEW`。批准者私钥必须由人保管在项目之外，`approver_public_key`/`DONEPROOF_APPROVER_PUBKEY` 是信任根。
 - **威胁模型（重要）**：DoneProof 的本地基线/门禁是 best-effort，不是对“拥有本仓库写权限的恶意 agent”的绝对安全边界。`baseline.json` 已带 Ed25519 签名，且默认签名私钥不在仓库内（位于用户级 `%APPDATA%\doneproof\` 或 `~/.config/doneproof/`），所以仅能改仓库文件的 agent 不能像以前那样拿仓库内 `.doneproof/key.ed25519` 重签绕过；验签也拒绝非受信任基线密钥。默认状态目录对同一 OS 用户仍可读写：能以该用户身份执行任意代码的 agent 仍可能读取/替换基线密钥、直接调用库函数 `init_project`/`snapshot_baseline`，或清掉环境标记后传 `--approved-by`（这是记录在案的人工声明，不是密码学证明）。真正的强边界需要：基线签名私钥由另一用户/CI 保管并用 `DONEPROOF_BASELINE_PUBKEY` 钉选公钥，`approver_public_key`/`DONEPROOF_APPROVER_PUBKEY` 保管项目外的白名单批准私钥，以及运行环境不向 agent 暴露这些密钥。agent 环境识别覆盖常见标记（`CLAUDECODE`/`CLAUDE_*`/`AI_AGENT`/`CURSOR_*`/`CODEX_*`/`TRAE_*`/`GEMINI_CLI*`/`COPILOT_*`/`WINDSURF_*`/`CLINE_*`/`AIDER_*`/`OPENCODE` 等），但可被清除环境变量绕过，不能当作安全控制。
@@ -387,7 +457,7 @@ pytest --cov=doneproof --cov-report=term-missing
 - **覆盖率只在声明 `100% coverage` 时测量**，按简单语句覆盖率统计所有生产 `.py`（不含分支覆盖），忽略 `# pragma: no cover` 排除；非 pytest 的 `test_command` 无法套 coverage，相关声明会被判为无证据。
 - **声明审计基于规则匹配**，复杂转述（例如 “everything works”）不会被识别为声明，也不会被当成证据；`covered` 只匹配明确的完成措辞（如 `fully covered`、`100% covered`、`all lines are covered`、`完全覆盖`），不会把日常的 “I covered X” 当成声明。
 - **基线测试必须通过才会运行变异测试**；测试失败时 `mutants.skipped=true`，不会用不存在的结果凑数。
-- **自定义非 pytest `test_command`** 只能提供退出码证据，无法获得节点级结果、契约映射和覆盖率；配置仍要求 v0.1 的 pytest 工作流。
+- **非 pytest 的 `test_command`**：`node --test` 的 TAP 输出可解析为逐测试结果，其它 runner 或自定义输出只能提供退出码证据，无法获得节点级结果、契约映射和覆盖率；Python 项目默认要求 pytest 工作流，其余 JS runner 明确按退出码判定（`tests.counts_known=false`）。
 - **`verify` 重放依赖相同测试命令输出与环境**：DoneProof 已按项目/git 边界处理 pytest 配置并归一化根路径/耗时，但 monorepo 子包的继承配置（`inherited-ancestor`）依赖在原仓库 checkout 内重放；把这类子包单独复制到仓库外会改用隔离配置，可能 `MISMATCH`。若测试输出包含其它未归一化的随机值或绝对临时路径，重放也会 `MISMATCH`；规范 zip 字节校验要求使用同一 DoneProof 版本生成/校验。
 - **Ed25519 默认是自证，不是来源认证**：不传 `--pubkey` 时 `verify` 用 manifest 内嵌公钥验签，只能证明包未被改动；要把 bundle 绑定到某个产出者，必须通过可信渠道分发公钥并用 `verify --pubkey` 钉选。示例目录不包含私钥或运行产物。
 - **`UNKNOWN` 是检查级状态而非顶层 verdict**：`manifest.checks.*.status` 与 `manifest.unknowns` 会显式输出 `UNKNOWN`（未执行、未配置或无法解析），但为保持交接文档退出码 0/1/2/3 的约定，顶层 `verdict` 只有 `PASS`/`FAIL`/`REVIEW`。

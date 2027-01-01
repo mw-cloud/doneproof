@@ -201,7 +201,11 @@ def verify_bundle(
                     mismatch_reasons.append(f"command[{idx}] has no cmd to replay")
                     continue
                 report_path = tmp_dir / f"pytest_report_{idx}.json"
-                argv = build_test_argv(cmd_text, report_path, root=cwd, disable_hypothesis=disable_hypothesis)
+                language = (bundled_config or {}).get("language") or "python"
+                argv = build_test_argv(
+                    cmd_text, report_path, root=cwd, disable_hypothesis=disable_hypothesis,
+                    language=language,
+                )
                 coverage_data = tmp_dir / f".coverage.{idx}"
                 if command.get("coverage"):
                     wrapped = wrap_with_coverage(argv, coverage_data)

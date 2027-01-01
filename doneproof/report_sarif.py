@@ -74,7 +74,7 @@ def render_sarif(manifest: dict[str, Any]) -> dict[str, Any]:
             if cmd.get("exit") not in (0, None):
                 results.append(_result("DP002", f"Test command exited {cmd.get('exit')}: {cmd.get('cmd')}"))
                 break
-    if tests.get("passed", 0) == 0 and not tests.get("failed_nodes"):
+    if tests.get("counts_known", True) and tests.get("passed", 0) == 0 and not tests.get("failed_nodes"):
         results.append(_result("DP008", "No tests were executed successfully."))
 
     for crit in (contract.get("criteria") or []):
