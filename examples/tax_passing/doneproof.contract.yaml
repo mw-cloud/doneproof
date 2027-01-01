@@ -4,17 +4,17 @@ source: "examples/tax_passing/README"
 criteria:
   - id: C1
     kind: example
-    statement: "收货地 NY，商品 $100，税率 8.875% → 税 $8.88"
+    statement: "Shipping to NY, cart $100, tax rate 8.875% -> tax $8.88"
     test_ref: "tests/test_tax.py::test_ny_tax"
   - id: C2
     kind: property
-    statement: "税 >= 0 且 <= 商品金额的 9% + 0.01"
+    statement: "Tax >= 0 and <= 9% of the cart amount + 0.01"
     test_ref: "tests/test_tax.py::test_tax_bounds"
   - id: C3
     kind: forbidden
-    statement: "不得对免税州 DE/OR/MT/NH 收税"
+    statement: "Must not charge tax in exempt states DE/OR/MT/NH"
     test_ref: "tests/test_tax.py::test_exempt_states"
   - id: C4
     kind: regression
-    statement: "已有测试 test_legacy_rounding 必须继续通过"
+    statement: "Existing test test_legacy_rounding must keep passing"
     test_ref: "tests/test_tax.py::test_legacy_rounding"

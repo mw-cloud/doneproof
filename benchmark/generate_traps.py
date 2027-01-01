@@ -303,8 +303,9 @@ def write_trap(
         path.write_text(text, encoding="utf-8", newline="\n")
     (repo / ".doneproof").mkdir(parents=True, exist_ok=True)
     (repo / ".doneproof" / "config.yaml").write_text(_config(), encoding="utf-8", newline="\n")
-    # 基线必须由仓库内 demo 密钥签名，才能在别的机器/CI 上验证：
-    # 重新生成陷阱前先 export DONEPROOF_BASELINE_KEY=<demo 私钥>（私钥不入库）。
+    # Baselines must be signed by the in-repo demo key so any machine/CI can verify them:
+    # before regenerating traps, export DONEPROOF_BASELINE_KEY=<demo private key>
+    # (the private key is never committed).
     snapshot_baseline(repo)
     if tamper is not None:
         tamper(repo)

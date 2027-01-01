@@ -1,19 +1,19 @@
 {
   "schema": "doneproof/baseline@3",
   "files": {
-    "doneproof.contract.yaml": "sha256:b2fe4c2ab3cebf627739bc7d7f538357ba832755ceefc218156db13d5dc9bfbc",
+    "doneproof.contract.yaml": "sha256:ff7a9b97b0f9ba58a572579c61eb9ec1e7bb04fada537bdb941e5513be302b85",
     "tests/test_discount.py": "sha256:85ddf42ec230a6d2723ed44f7b16dd1e4660772b5aac36f61956765e963f6673"
   },
   "config": {
     "path": ".doneproof/config.yaml",
     "sha256": "sha256:69f36cfa082389f53a8e0ef18d791a58f708de14fc67a85a34588f2527bb0f5b"
   },
-  "approved_by": "done proof examples",
-  "approved_at": "2026-12-27T14:08:18Z",
+  "approved_by": "i18n",
+  "approved_at": "2027-01-01T10:08:56Z",
   "signature": {
     "alg": "ed25519",
-    "pubkey": "sO6DOzy/jkBfkhwHLcKdNAi0ROH9eicHomfN0QDZVMc=",
-    "sig": "T0cgwx2Azjpgyu0HqYsOMQzhtDbkwIFnXjP8AvfcOVfePn1Z/dzZvQs5Sb0mSWg8q0eSGc0PLKuSTHN1KCT9DQ==",
-    "payload_sha256": "sha256:0b6ab42b5ba05cfc0f8677fa0dc573a2c2fc92a72f5989d8ec46139466d230c8"
+    "pubkey": "gOd3YJP723ba5izeCxsnp71Pd63mWBRYpC2OytOCjqs=",
+    "sig": "cPzFp0XwG0XKjm2H/RBqJKtDaPq2RD80LxB+Up7Cr9/4NZckZnPkTPMraI9v/229X3Wvlj6EIUf0qmk5QmPTAg==",
+    "payload_sha256": "sha256:773bda402e3ef76c99ae899d2c0b7e4c5bdda17a4c34e0ff1701ff3da4099461"
   }
 }

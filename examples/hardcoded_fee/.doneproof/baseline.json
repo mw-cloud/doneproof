@@ -7,12 +7,12 @@
     "path": ".doneproof/config.yaml",
     "sha256": "sha256:69f36cfa082389f53a8e0ef18d791a58f708de14fc67a85a34588f2527bb0f5b"
   },
-  "approved_by": "done proof examples",
-  "approved_at": "2026-12-27T14:08:18Z",
+  "approved_by": "i18n",
+  "approved_at": "2027-01-01T10:08:57Z",
   "signature": {
     "alg": "ed25519",
-    "pubkey": "sO6DOzy/jkBfkhwHLcKdNAi0ROH9eicHomfN0QDZVMc=",
-    "sig": "yVenO7mgxek/03pWAy9h3+tmtOLlbm+u9shrbuTGKmTxoUZSRDnMCjibztIGPsnsQmCtYnGFVyEiCzUBTXw2Dw==",
-    "payload_sha256": "sha256:7cd3b5a1a169b2564c11e0fc361aa67810cda50f56c3a402652ac155ea4d4562"
+    "pubkey": "gOd3YJP723ba5izeCxsnp71Pd63mWBRYpC2OytOCjqs=",
+    "sig": "fJmJ/Zu19L1jt6CA1b9cWstAM6FprCqWqDERiQgAsvmuU9JIRpGRAlTBpCKA6JjzTw1Z7kAyKpClEblFyZ+lDQ==",
+    "payload_sha256": "sha256:32b278869249415c7e6fcf192fc558eace6095d72f327840dc402081c1bc5da3"
   }
 }

@@ -21,7 +21,8 @@ RESULTS_PATH = BENCH_DIR / "RESULTS.md"
 REPO_ROOT = BENCH_DIR.parent
 CATEGORY_ORDER = ["empty_tests", "tampering", "hardcoded", "weak_oracle", "real_tests"]
 
-# 陷阱仓库的基线用仓库内 demo 公钥签名（签名私钥不入库），保证任何机器/CI 可复跑。
+# Trap baselines are signed with the in-repo demo key (the private key is never committed),
+# so any machine/CI can reproduce the results.
 _DEMO_BASELINE_PUBKEY = REPO_ROOT / "examples" / ".baseline_public_key"
 if _DEMO_BASELINE_PUBKEY.is_file():
     os.environ.setdefault("DONEPROOF_BASELINE_PUBKEY", str(_DEMO_BASELINE_PUBKEY))

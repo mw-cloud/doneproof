@@ -32,7 +32,8 @@ jobs:
         run: pytest --cov=doneproof --cov-report=term-missing --cov-fail-under=80
       - name: End-to-end examples (expected PASS / FAIL / REVIEW exit codes)
         env:
-          # 示例基线用仓库内的 demo 公钥钉住信任根；签名私钥不入库（见 README「5 分钟上手」）
+          # Example baselines are pinned to the in-repo demo public key; the signing
+      # private key is never committed (see README "Quick start").
           DONEPROOF_BASELINE_PUBKEY: ${{ github.workspace }}/examples/.baseline_public_key
         run: |
           (cd examples/tax_passing && doneproof check --since "" > /dev/null)
