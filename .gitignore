@@ -22,6 +22,10 @@ examples/*/.doneproof/runs/
 examples/*/.doneproof/cache/
 examples/*/.doneproof/key.ed25519
 examples/*/.doneproof/key.ed25519.pub
+benchmark/traps/*/repo/.doneproof/runs/
+benchmark/traps/*/repo/.doneproof/cache/
+benchmark/traps/*/repo/.doneproof/key.ed25519
+benchmark/traps/*/repo/.doneproof/key.ed25519.pub
 
 # Local reports
 report.html
