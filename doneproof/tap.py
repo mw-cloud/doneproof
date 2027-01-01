@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 _TAP_RESULT = re.compile(r"^\s*(not ok|ok)\s+(\d+)\s*(?:-\s*(.*))?$")
+_TAP_PLAN = re.compile(r"^1\.\.(\d+)\s*$")
 _TAP_DIRECTIVE = re.compile(r"#\s*(skip|todo)\b", re.IGNORECASE)
 _TAP_SUMMARY = {
     "tests": re.compile(r"^#\s*tests\s+(\d+)\s*$"),
@@ -60,6 +61,18 @@ def parse_node_test_tap(stdout: str) -> dict[str, Any] | None:
         seen[name] = count
         node_id = name if count == 1 else f"{name} #{count}"
         nodes[node_id] = {"outcome": outcome}
-    if "tests" not in summary or not nodes:
+    if not nodes:
         return None
+    if "tests" not in summary:
+        # Some Node releases emit the TAP plan and result lines without the trailing
+        # "# tests N" summary block. Fall back to the plan line so real per-test results
+        # are still counted instead of silently degrading to exit-code mode.
+        plan = None
+        for line in stdout.splitlines():
+            plan_match = _TAP_PLAN.match(line)
+            if plan_match:
+                plan = int(plan_match.group(1))
+        if plan is None:
+            return None
+        summary["tests"] = plan
     return {"nodes": nodes, "summary": summary}

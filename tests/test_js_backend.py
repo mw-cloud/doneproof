@@ -309,3 +309,12 @@ def test_parse_node_test_tap_extracts_per_test_results() -> None:
 def test_parse_node_test_tap_ignores_non_tap_output() -> None:
     assert parse_node_test_tap("PASS src/a.test.js\nTests: 2 passed, 2 total\n") is None
     assert parse_node_test_tap("") is None
+
+
+def test_parse_node_test_tap_falls_back_to_plan_line() -> None:
+    # Some Node releases omit the trailing summary block but still emit the TAP plan.
+    stdout = "\n".join(["TAP version 13", "ok 1 - first", "ok 2 - second", "1..2"])
+    parsed = parse_node_test_tap(stdout)
+    assert parsed is not None
+    assert parsed["summary"]["tests"] == 2
+    assert len(parsed["nodes"]) == 2
